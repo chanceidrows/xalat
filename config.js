@@ -3,7 +3,8 @@ const SERVER_URL = "https://push-server-6jbz.onrender.com";
 const APP_CONFIG = {
   APP_NAME: "خەڵات",
   SERVER_URL: "https://push-server-6jbz.onrender.com",
-  ADMIN_PIN: "999999",
+  ADMIN_PIN: "20202026",
+  MIN_PASSWORD_LEN: 4,
   HEART_PRICE: 1000,
   MAX_HEARTS: 10,
   MAX_FRIEND_TRANSFER_HEARTS: 2,

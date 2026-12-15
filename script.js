@@ -14,13 +14,30 @@ function toE164IraqPhone(phone) {
   return clean.startsWith("+") ? clean : "+" + clean;
 }
 
+// بەخەبەرهێنانەوەی سێرڤەری Render لە پاشبنەما بۆ ئەوەی ناردنی SMS خێرا بێت
+function wakeUpOtpServer() {
+  try {
+    fetch(`${OTP_SERVER_URL}/`, { method: "GET", mode: "no-cors" }).catch(() => {});
+  } catch (e) {}
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function requestServerOtp(phone, purpose = "register") {
   const cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
   const e164Phone = toE164IraqPhone(cleanPhone);
 
   let response;
   try {
-    response = await fetch(`${OTP_SERVER_URL}/api/send-otp`, {
+    response = await fetchWithTimeout(`${OTP_SERVER_URL}/api/send-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -28,8 +45,11 @@ async function requestServerOtp(phone, purpose = "register") {
         e164Phone: e164Phone,
         purpose: purpose
       })
-    });
+    }, 45000);
   } catch (netErr) {
+    if (netErr && netErr.name === "AbortError") {
+      throw new Error("سێرڤەری SMS کاتی زۆری پێچوو؛ تکایە دووبارە کلیک بکەرەوە چونکە ئێستا سێرڤەرەکە ئامادەیە.");
+    }
     throw new Error("پەیوەندی بە سێرڤەری SMS سەرکەوتوو نەبوو؛ تکایە دڵنیابە لە ئینتەرنێت یان دوای چەند چرکەیەک هەوڵبدەرەوە.");
   }
 
@@ -46,7 +66,7 @@ async function verifyServerOtp(phone, code, purpose = "register") {
 
   let response;
   try {
-    response = await fetch(`${OTP_SERVER_URL}/api/verify-otp`, {
+    response = await fetchWithTimeout(`${OTP_SERVER_URL}/api/verify-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -55,7 +75,7 @@ async function verifyServerOtp(phone, code, purpose = "register") {
         code: String(code || "").trim(),
         purpose: purpose
       })
-    });
+    }, 30000);
   } catch (netErr) {
     throw new Error("پەیوەندی بە سێرڤەری پشکنین سەرکەوتوو نەبوو؛ تکایە دووبارە هەوڵبدەرەوە.");
   }
@@ -66,3 +86,5 @@ async function verifyServerOtp(phone, code, purpose = "register") {
   }
   return data;
 }
+
+wakeUpOtpServer();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>پانێڵی ئەدمین - خەڵات</title>
   <link rel="icon" type="image/png" href="./app-icon-192.png" />
-  <script src="config.js?v=9"></script>
+  <script src="config.js?v=10"></script>
   <style>
     :root {
       --bg: #262527;
@@ -129,7 +129,7 @@
     <h2>🔐 پانێڵی بەڕێوەبەر (Admin)</h2>
     <div class="form-group">
       <label>کۆدی نهێنی ئەدمین</label>
-      <input type="password" id="adminPinInput" placeholder="999999" />
+      <input type="password" id="adminPinInput" placeholder="••••••••" autocomplete="off" />
     </div>
     <button class="btn btn-primary" style="width:100%;" onclick="adminLogin()">چوونەژوورەوە</button>
   </div>
@@ -1067,8 +1067,7 @@
         }
       }
 
-      const lines = trimmed.split(/?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const items = [];
       for (let i = 0; i < lines.length; i++) {
         const parts = lines[i].split("|").map(p => p.trim());
