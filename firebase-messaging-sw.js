@@ -46,7 +46,7 @@ function buildNotificationOptions(payload = {}) {
     body: payload.body || "ئاگادارییەکی نوێ گەیشت!",
     icon: iconUrl,
     badge: badgeUrl,
-    tag: payload.tag || "xalat-alert",
+    tag: "xalat-latest-alert",
     renotify: true,
     dir: "rtl",
     lang: "ku",
@@ -67,7 +67,10 @@ self.addEventListener("message", (event) => {
   const options = buildNotificationOptions(payload);
 
   event.waitUntil(
-    self.registration.showNotification(title, options)
+    self.registration.getNotifications({ tag: options.tag }).then((existingList) => {
+      existingList.forEach((n) => n.close());
+      return self.registration.showNotification(title, options);
+    })
   );
 });
 
@@ -77,7 +80,7 @@ self.addEventListener("push", (event) => {
     body: "ئاگادارییەکی نوێ گەیشت!",
     icon: "./app-icon-192.png",
     badge: "./app-icon-192.png",
-    tag: "xalat-push",
+    tag: "xalat-latest-alert",
     url: "./index.html",
     showCloseAfterMs: 10000,
     autoDismissMs: 15000
@@ -110,7 +113,10 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     Promise.all([
-      self.registration.showNotification(parsedPayload.title, options),
+      self.registration.getNotifications({ tag: options.tag }).then((existingList) => {
+        existingList.forEach((n) => n.close());
+        return self.registration.showNotification(parsedPayload.title, options);
+      }),
       self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
         clientList.forEach((client) => {
           client.postMessage({

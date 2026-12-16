@@ -1037,7 +1037,14 @@
           </div>
 
           <div class="form-group">
-            <label>وێنەی سکرینی پسووڵەی پارەناردن *</label>
+            <label>جزدان یان شێوازی ناردن (بۆ ناردنی باڵانس بە مۆبایل پێویستی بە جزدان و پسوولە نییە)</label>
+            <select id="heartBuyWalletSelect" onchange="onWalletSelectionChange()">
+              <option value="">ناردنی باڵانس بە مۆبایل (بێ پسوولە)</option>
+            </select>
+          </div>
+
+          <div class="form-group hidden" id="heartBuyReceiptGroup">
+            <label>وێنەی سکرینی پسووڵەی پارەناردن (پێویستە بۆ جزدانە دیاریکراوەکان) *</label>
             <input type="file" id="heartBuyImage" accept="image/*" />
             <div class="ai-note">
               🤖 تکایە با وێنەی پسووڵەکە بە ڕوونی دیار بێت بۆ پشکنینی خێرا لەلایەن ئەدمینەوە.
@@ -1852,6 +1859,7 @@
         swRegistration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
         navigator.serviceWorker.addEventListener("message", (event) => {
           if (event.data && event.data.type === "ADMIN_LIVE_NOTIFICATION") {
+            if (!currentUser || !currentUserKey) return;
             const p = event.data.payload || {};
             if (!shouldSuppressNotificationsNow(Date.now())) {
               showInAppNotifBanner(`🔔 <strong>${p.title || "ئاگاداری"}:</strong> ${p.body || ""}`);
@@ -2019,6 +2027,10 @@
     }
 
     async function checkNotifications() {
+      if (!currentUser || !currentUserKey) {
+        hideNotifBannerNow();
+        return;
+      }
       try {
         const notifs = (await DB.get("notifications")) || {};
         const now = Date.now();
@@ -2026,32 +2038,35 @@
           .filter(n => {
             if (n.scheduledTime && new Date(n.scheduledTime).getTime() > now) return false;
             if (isNotificationExpiredAfter4Hours(n, now)) return false;
-            if (n.targetPhone && currentUser && currentUser.phone && n.targetPhone !== currentUser.phone) return false;
-            if (n.targetUserId && currentUser && currentUser.id && n.targetUserId.toLowerCase() !== currentUser.id.toLowerCase()) return false;
+            if (n.targetPhone && currentUser.phone && n.targetPhone !== currentUser.phone) return false;
+            if (n.targetUserId && currentUser.id && n.targetUserId.toLowerCase() !== currentUser.id.toLowerCase()) return false;
             return true;
           })
           .sort((a, b) => getNotificationReferenceTimeMs(b) - getNotificationReferenceTimeMs(a));
 
         const suppressNow = shouldSuppressNotificationsNow(now);
-        if (suppressNow) {
+        if (suppressNow || dueNotifs.length === 0) {
           hideNotifBannerNow();
           return;
         }
 
-        if (dueNotifs.length > 0 && dueNotifs[0].id !== lastShownNotifId) {
-          const n = dueNotifs[0];
-          lastShownNotifId = n.id;
-          localStorage.setItem("prsyar_last_notif", n.id);
-          showInAppNotifBanner(`🔔 <strong>${n.title || n.targetLevel || "ئاگاداری"}:</strong> ${n.message}`);
+        const latestNotif = dueNotifs[0];
+
+        if (latestNotif.id !== lastShownNotifId) {
+          lastShownNotifId = latestNotif.id;
+          localStorage.setItem("prsyar_last_notif", latestNotif.id);
+          showInAppNotifBanner(`🔔 <strong>${latestNotif.title || latestNotif.targetLevel || "ئاگاداری"}:</strong> ${latestNotif.message}`);
         }
 
-        if (dueNotifs.length > 0 && "Notification" in window && Notification.permission === "granted") {
-          for (const n of dueNotifs.slice(0, 3)) {
-            if (!mobileNotifiedIds.includes(n.id)) {
-              mobileNotifiedIds.push(n.id);
-              localStorage.setItem("prsyar_mobile_notified_ids", JSON.stringify(mobileNotifiedIds.slice(-100)));
-              await deliverToMobileScreen(n.title || n.targetLevel || "خەڵات", n.message, n.id || "prsyar-alert");
-            }
+        if ("Notification" in window && Notification.permission === "granted") {
+          if (!mobileNotifiedIds.includes(latestNotif.id)) {
+            mobileNotifiedIds = [latestNotif.id];
+            localStorage.setItem("prsyar_mobile_notified_ids", JSON.stringify(mobileNotifiedIds));
+            await deliverToMobileScreen(
+              latestNotif.title || latestNotif.targetLevel || "خەڵات",
+              latestNotif.message,
+              "xalat-latest-alert"
+            );
           }
         }
       } catch (e) {}
@@ -2662,10 +2677,40 @@
       return true;
     }
 
+    function onWalletSelectionChange() {
+      const sel = document.getElementById("heartBuyWalletSelect");
+      const receiptGroup = document.getElementById("heartBuyReceiptGroup");
+      const fileInput = document.getElementById("heartBuyImage");
+      const hasWallet = Boolean(sel && sel.value);
+      if (receiptGroup) {
+        receiptGroup.classList.toggle("hidden", !hasWallet);
+      }
+      if (!hasWallet && fileInput) {
+        fileInput.value = "";
+      }
+    }
+
+    function selectWalletMethod(walletId) {
+      const sel = document.getElementById("heartBuyWalletSelect");
+      if (sel) {
+        sel.value = walletId || "";
+        onWalletSelectionChange();
+      }
+    }
+
     async function renderPaymentMethods() {
       const container = document.getElementById("paymentMethodsContainer");
+      const selectEl = document.getElementById("heartBuyWalletSelect");
       const methods = (await DB.get("paymentMethods")) || {};
       const activeList = Object.values(methods).filter(m => m.active !== false);
+
+      if (selectEl) {
+        const prevVal = selectEl.value;
+        selectEl.innerHTML = '<option value="">ناردنی باڵانس بە مۆبایل (بێ پسوولە)</option>' +
+          activeList.map(pm => `<option value="${pm.id}">${pm.name}${pm.number ? " (" + pm.number + ")" : ""}</option>`).join("");
+        selectEl.value = activeList.some(m => m.id === prevVal) ? prevVal : "";
+        onWalletSelectionChange();
+      }
 
       container.innerHTML = "";
       if (activeList.length === 0) {
@@ -2689,6 +2734,7 @@
           ` : ""}
           ${pm.barcodeImage ? `<img src="${pm.barcodeImage}" alt="بارکۆد" class="payment-qr-img" />` : ""}
           ${pm.note ? `<p style="font-size:0.78rem; color:var(--muted); margin-top:6px;">${pm.note}</p>` : ""}
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px; width:100%;" onclick="selectWalletMethod('${pm.id}')">هەڵبژاردنی ئەم جزدانە (پێویستی بە پسوولە هەیە)</button>
         `;
         container.appendChild(div);
       });
@@ -3479,6 +3525,11 @@
     async function submitHeartPurchaseRequest() {
       const targetId = document.getElementById("heartBuyTargetId").value.trim().toLowerCase();
       const senderPhone = document.getElementById("heartBuySenderPhone").value.trim();
+      const walletSelect = document.getElementById("heartBuyWalletSelect");
+      const selectedWalletId = walletSelect ? walletSelect.value : "";
+      const selectedWalletText = walletSelect && walletSelect.selectedIndex >= 0
+        ? walletSelect.options[walletSelect.selectedIndex].text
+        : "";
       const fileInput = document.getElementById("heartBuyImage");
 
       if (!selectedHeartPkg) {
@@ -3493,8 +3544,8 @@
       if (!isValidIraqiPhone(senderPhone)) {
         return showToast("تکایە ژمارەی مۆبایلێکی دروست بنووسە (دەبێت ١١ ژمارە بێت و بە 07 دەست پێ بکات)!");
       }
-      if (!fileInput.files || !fileInput.files[0]) {
-        return showToast("تکایە وێنەی پسووڵەی پارەناردنەکە باربکە!");
+      if (selectedWalletId && (!fileInput.files || !fileInput.files[0])) {
+        return showToast("بۆ جزدانە دیاریکراوەکان، تکایە وێنەی پسووڵەی پارەناردنەکە باربکە!");
       }
 
       const btn = document.getElementById("btnSubmitHeartBuy");
@@ -3518,7 +3569,9 @@
           return showToast("ئەم ئایدییە هەڵەیە و لە سیستمەکەدا بوونی نییە!");
         }
 
-        const imageData = await compressImage(fileInput.files[0]);
+        const imageData = (selectedWalletId && fileInput.files && fileInput.files[0])
+          ? await compressImage(fileInput.files[0])
+          : "";
         const reqId = "hreq_" + Date.now();
 
         await DB.set(`heartRequests/${reqId}`, {
@@ -3532,7 +3585,7 @@
           senderPhone: senderPhone,
           hearts: selectedHeartPkg.hearts,
           amount: selectedHeartPkg.price,
-          paymentMethod: "پسووڵە",
+          paymentMethod: selectedWalletId ? selectedWalletText : "باڵانسی مۆبایل (بێ پسوولە)",
           note: "",
           image: imageData,
           status: "چاوەڕوانە",
@@ -3551,7 +3604,11 @@
         document.getElementById("selectedPkgInfo").classList.add("hidden");
         document.getElementById("heartBuyTargetId").value = "";
         document.getElementById("heartBuySenderPhone").value = currentUser.phone || "";
-        fileInput.value = "";
+        if (walletSelect) {
+          walletSelect.value = "";
+          onWalletSelectionChange();
+        }
+        if (fileInput) fileInput.value = "";
 
         showToast(`داواکارییەکەت نێردرا! دوای پشکنینی پسووڵە، دڵەکان دەچنە سەر هەژماری (${targetUser.name}).`, "success");
       } catch (e) {
