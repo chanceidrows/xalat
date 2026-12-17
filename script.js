@@ -133,4 +133,63 @@ function initPublicAvatarPicker({
     });
   });
 }
+// هەڵبژاردنی گشتیی ئەڤەتار بۆ هەر بەکارهێنەرێک بە ئارەزووی خۆی
+function initPublicAvatarPicker({
+  optionSelector = ".avatar-option",
+  previewSelector = "#currentAvatarPreview",
+  onAvatarSelected = null
+} = {}) {
+  const options = document.querySelectorAll(optionSelector);
+  console.log("ژمارەی ئەڤەتارە دۆزراوەکان:", options.length);
+  if (!options.length) return;
+
+  options.forEach((el) => {
+    el.addEventListener("click", async () => {
+      const selectedAvatar =
+        el.dataset.avatar ||
+        el.getAttribute("data-avatar") ||
+        el.querySelector("img")?.getAttribute("src") ||
+        "";
+
+      console.log("ئەڤەتاری هەڵبژێردراو:", selectedAvatar);
+      if (!selectedAvatar) return;
+
+      // لابردنی نیشانەی چالاک لە هەمووان و دانانی لەسەر هەڵبژێردراوەکە
+      options.forEach((item) => item.classList.remove("active", "selected"));
+      el.classList.add("active", "selected");
+
+      // نوێکردنەوەی وێنەی پیشاندانی پرۆفایل لە ڕووکاردا
+      const previewEl = document.querySelector(previewSelector);
+      if (previewEl) {
+        if (previewEl.tagName === "IMG") {
+          previewEl.src = selectedAvatar;
+        } else {
+          previewEl.style.backgroundImage = `url("${selectedAvatar}")`;
+        }
+      }
+
+      // خەزنکردنی کاتی لە localStorage
+      localStorage.setItem("selected_avatar", selectedAvatar);
+
+      // بانگکردنی فەنکشنی خەزنکردن لە بنکەدراوە (Firebase) ئەگەر درابێت
+      if (typeof onAvatarSelected === "function") {
+        try {
+          await onAvatarSelected(selectedAvatar, el);
+        } catch (err) {
+          console.error("هەڵە لە خەزنکردنی ئەڤەتار:", err);
+        }
+      }
+    });
+  });
+}
+
+// بانگکردنی فەنکشنەکە کاتێک پەڕەکە تەواو دەبێت
+document.addEventListener("DOMContentLoaded", () => {
+  initPublicAvatarPicker({
+    optionSelector: ".avatar-option",
+    previewSelector: "#currentAvatarPreview"
+  });
+});
+
+wakeUpOtpServer();
 wakeUpOtpServer();
