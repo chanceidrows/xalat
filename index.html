@@ -799,7 +799,7 @@
           <h4>شێوازی پارەدان</h4>
           <div class="buy-method-switch">
             <button type="button" class="buy-method-btn" id="btnMethodWallet" onclick="chooseBuyMethod('wallet')">جزدان</button>
-            <button type="button" class="buy-method-btn" id="btnMethodMobile" onclick="chooseBuyMethod('mobile')">ژمارەی مۆبایل</button>
+            <button type="button" class="buy-method-btn" id="btnMethodMobile" onclick="chooseBuyMethod('mobile')">باڵانس / مۆبایل</button>
           </div>
 
           <!-- بەشی جزدان -->
@@ -813,15 +813,15 @@
             </div>
           </div>
 
-          <!-- بەشی ژمارەی مۆبایل -->
+          <!-- بەشی باڵانس / مۆبایل -->
           <div id="mobileMethodSection" class="hidden">
             <div class="form-group">
-              <label>ئەو ژمارە مۆبایلەی باڵانسی پێ دەنێریت *</label>
+              <label>ئەو ژمارەیەی کە باڵانسی پێ دەدەنێریت *</label>
               <input type="tel" id="heartBuySenderPhone" maxlength="11" placeholder="07xxxxxxxxx" oninput="formatPhoneInput(this)" dir="ltr" style="text-align:left;" />
             </div>
           </div>
 
-          <button class="btn btn-primary" id="btnSubmitHeartBuy" onclick="submitHeartPurchaseRequest()">❤️ ناردنی داواکاری</button>
+          <button class="btn btn-primary" id="btnSubmitHeartBuy" onclick="submitHeartPurchaseRequest()">❤️ باڵانسەکەم نارد</button>
           <button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="switchHomeTab('levels')">گەڕانەوە بۆ سەرەکی</button>
         </div>
       </div>
@@ -2325,9 +2325,12 @@
       const grid = document.getElementById("avatarPickerGrid");
       grid.innerHTML = "";
       AVATAR_LIST.forEach(av => {
+        const genderAttr = ["avatar1", "avatar2", "avatar3"].includes(av.id) ? "male" : "female";
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `avatar-option ${selectedAvatarId === av.id ? "selected" : ""}`;
+        btn.dataset.avatar = av.src;
+        btn.dataset.gender = genderAttr;
         btn.onclick = () => selectProfileAvatar(av.id);
         btn.innerHTML = `
           <div class="avatar-circle">${renderAvatarContent(av.id)}</div>
@@ -2434,8 +2437,13 @@
       document.getElementById("btnMethodMobile").classList.remove("active");
       document.getElementById("walletMethodSection").classList.add("hidden");
       document.getElementById("mobileMethodSection").classList.add("hidden");
+
       const phoneField = document.getElementById("heartBuySenderPhone");
-      if (phoneField) phoneField.value = "";
+      if (phoneField) {
+        const ownPhone = (currentUser && currentUser.phone) || (currentUserKey && isValidIraqiPhone(currentUserKey) ? currentUserKey : "");
+        phoneField.value = ownPhone;
+      }
+
       const fileField = document.getElementById("heartBuyImage");
       if (fileField) fileField.value = "";
     }
@@ -2446,6 +2454,14 @@
       document.getElementById("btnMethodMobile").classList.toggle("active", method === "mobile");
       document.getElementById("walletMethodSection").classList.toggle("hidden", method !== "wallet");
       document.getElementById("mobileMethodSection").classList.toggle("hidden", method !== "mobile");
+
+      if (method === "mobile") {
+        const phoneField = document.getElementById("heartBuySenderPhone");
+        if (phoneField && !phoneField.value.trim()) {
+          const ownPhone = (currentUser && currentUser.phone) || (currentUserKey && isValidIraqiPhone(currentUserKey) ? currentUserKey : "");
+          phoneField.value = ownPhone;
+        }
+      }
     }
 
     function selectWalletCard(walletId, walletName) {
@@ -2527,7 +2543,6 @@
         const qCount = Array.isArray(lv.questions) ? lv.questions.length : 0;
         if (!lv || lv.status === "closed" || qCount === 0) return;
 
-        // ئەگەر ئاستەکە کاتی لە داهاتوودا بێت و هێشتا نەکرابێتەوە، لە دەرەوەی داشبۆرد بێت تا کاتی دێت
         if (key !== "level3" && lv.status === "scheduled" && !lv.startTime) return;
 
         visibleCount++;
@@ -3273,7 +3288,7 @@
         return showToast("تکایە سەرەتا پاکێجێک هەڵبژێرە.");
       }
       if (!selectedBuyMethod) {
-        return showToast("تکایە جزدان یان ژمارەی مۆبایل هەڵبژێرە.");
+        return showToast("تکایە جزدان یان باڵانس / مۆبایل هەڵبژێرە.");
       }
 
       const fileInput = document.getElementById("heartBuyImage");
@@ -3298,6 +3313,9 @@
           ? await compressImage(fileInput.files[0])
           : "";
         const reqId = "hreq_" + Date.now();
+        const nowTs = Date.now();
+        const effectiveSenderPhone = selectedBuyMethod === "mobile" ? senderPhone : (currentUser.phone || "");
+        const receiverPhone = (typeof BALANCE_RECEIVER_PHONE !== "undefined" ? BALANCE_RECEIVER_PHONE : "");
 
         await DB.set(`heartRequests/${reqId}`, {
           id: reqId,
@@ -3306,16 +3324,32 @@
           targetUserPhone: currentUserKey,
           senderUserId: currentUser.id,
           senderUserName: currentUser.name,
-          senderUserPhone: selectedBuyMethod === "mobile" ? senderPhone : (currentUser.phone || ""),
-          senderPhone: selectedBuyMethod === "mobile" ? senderPhone : (currentUser.phone || ""),
+          senderUserPhone: effectiveSenderPhone,
+          senderPhone: effectiveSenderPhone,
+          receiverPhone,
           hearts: selectedHeartPkg.hearts,
           amount: selectedHeartPkg.price,
-          paymentMethod: selectedBuyMethod === "wallet" ? (selectedWalletName || "جزدان") : "ژمارەی مۆبایل",
+          paymentMethod: selectedBuyMethod === "wallet" ? (selectedWalletName || "جزدان") : "باڵانس / مۆبایل",
           note: "",
           image: imageData,
           status: "چاوەڕوانە",
-          timestamp: Date.now()
+          timestamp: nowTs
         });
+
+        if (selectedBuyMethod === "mobile" && typeof sendBalancePurchaseToServer === "function") {
+          await sendBalancePurchaseToServer({
+            reqId,
+            userId: currentUser.id,
+            userName: currentUser.name,
+            accountPhone: currentUser.phone || currentUserKey || "",
+            senderPhone: effectiveSenderPhone,
+            receiverPhone,
+            hearts: selectedHeartPkg.hearts,
+            amount: selectedHeartPkg.price,
+            paymentMethod: "باڵانس / مۆبایل",
+            timestamp: nowTs
+          });
+        }
 
         await DB.addLog(
           "heart_req",
@@ -3334,7 +3368,7 @@
         showToast("کێشەیەک لە ناردنی داواکارییەکە ڕوویدا، تکایە دووبارە هەوڵبدەوە.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "❤️ ناردنی داواکاری";
+        btn.textContent = "❤️ باڵانسەکەم نارد";
       }
     }
 

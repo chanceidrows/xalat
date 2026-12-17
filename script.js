@@ -1,7 +1,12 @@
-// پەیوەندی بە سێرڤەری Render بۆ ناردن و پشکنینی کۆدی SMS
+// پەیوەندی بە سێرڤەری Render بۆ ناردن و پشکنینی کۆدی SMS و باڵانس
 const OTP_SERVER_URL = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.SERVER_URL)
   ? APP_CONFIG.SERVER_URL.replace(/\/+$/, "")
   : (typeof SERVER_URL !== "undefined" ? SERVER_URL.replace(/\/+$/, "") : "https://push-server-6jbz.onrender.com");
+
+// ژمارەی سابتی مۆبایل کە باڵانسی بۆ دەنێردرێت (دەتوانیت لە config.js بیگۆڕیت یان بەتاڵی بهێڵیتەوە)
+const BALANCE_RECEIVER_PHONE = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.BALANCE_RECEIVER_PHONE)
+  ? String(APP_CONFIG.BALANCE_RECEIVER_PHONE).trim()
+  : "";
 
 function toE164IraqPhone(phone) {
   const clean = String(phone || "").replace(/[^0-9]/g, "");
@@ -14,7 +19,7 @@ function toE164IraqPhone(phone) {
   return clean.startsWith("+") ? clean : "+" + clean;
 }
 
-// بەخەبەرهێنانەوەی سێرڤەری Render لە پاشبنەما بۆ ئەوەی ناردنی SMS خێرا بێت
+// بەخەبەرهێنانەوەی سێرڤەری Render لە پاشبنەما
 function wakeUpOtpServer() {
   try {
     fetch(`${OTP_SERVER_URL}/`, { method: "GET", mode: "no-cors" }).catch(() => {});
@@ -87,6 +92,44 @@ async function verifyServerOtp(phone, code, purpose = "register") {
   return data;
 }
 
+// ناردنی داواکاریی کڕینی دڵ بە باڵانس بۆ سێرڤەری Render تا لەگەڵ SMS Forwarder و ID بەکارهێنەر بەراورد بکرێت
+async function sendBalancePurchaseToServer(payload = {}) {
+  const cleanSender = String(payload.senderPhone || "").replace(/[^0-9]/g, "");
+  const cleanReceiver = String(payload.receiverPhone || BALANCE_RECEIVER_PHONE || "").replace(/[^0-9]/g, "");
+
+  const bodyData = {
+    reqId: payload.reqId || "",
+    userId: payload.userId || "",
+    userName: payload.userName || "",
+    accountPhone: String(payload.accountPhone || "").replace(/[^0-9]/g, ""),
+    senderPhone: cleanSender,
+    senderE164: cleanSender ? toE164IraqPhone(cleanSender) : "",
+    receiverPhone: cleanReceiver,
+    receiverE164: cleanReceiver ? toE164IraqPhone(cleanReceiver) : "",
+    hearts: Number(payload.hearts || 0),
+    amount: Number(payload.amount || 0),
+    paymentMethod: payload.paymentMethod || "باڵانس / مۆبایل",
+    timestamp: payload.timestamp || Date.now()
+  };
+
+  try {
+    const response = await fetchWithTimeout(`${OTP_SERVER_URL}/api/heart-balance-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyData)
+    }, 25000);
+
+    const data = await response.json().catch(() => ({}));
+    return {
+      ok: response.ok && data.success !== false,
+      data
+    };
+  } catch (err) {
+    console.warn("ئاگاداری: ناردنی داواکاری باڵانس بۆ Render سەرکەوتوو نەبوو:", err);
+    return { ok: false, error: err };
+  }
+}
+
 // دیاریکردنی ڕەگەزی ئەڤەتار: گورگ، شێر و پڵینگ بۆ نێر؛ ئەوانی تر بۆ مێ
 function detectAvatarGender(avatarValue = "", el = null) {
   const explicitGender = el?.dataset?.gender || el?.getAttribute("data-gender");
@@ -118,7 +161,6 @@ function initPublicAvatarPicker({
 } = {}) {
   const attachListeners = () => {
     const options = document.querySelectorAll(optionSelector);
-    console.log("ژمارەی ئەڤەتارە دۆزراوەکان:", options.length);
     if (!options.length) return;
 
     options.forEach((el, index) => {
@@ -135,16 +177,7 @@ function initPublicAvatarPicker({
 
         const gender = detectAvatarGender(selectedAvatar, el);
 
-        console.log(`کلیک کرا لە ئەڤەتاری #${index + 1}:`, {
-          selectedAvatar,
-          gender,
-          label: (el.textContent || "").trim()
-        });
-
-        if (!selectedAvatar) {
-          console.warn("هیچ بەهایەک بۆ ئەم ئەڤەتارە نەدۆزرایەوە.");
-          return;
-        }
+        if (!selectedAvatar) return;
 
         options.forEach((item) => item.classList.remove("active", "selected"));
         el.classList.add("active", "selected");
@@ -185,7 +218,6 @@ function initPublicAvatarPicker({
 
   attachListeners();
 
-  // چاودێریکردنی دروستبوونی دووبارەی کارتەکان لەناو #avatarPickerGrid
   const pickerContainer = document.getElementById("avatarPickerGrid") || document.body;
   if (pickerContainer && typeof MutationObserver !== "undefined") {
     const observer = new MutationObserver(() => {
