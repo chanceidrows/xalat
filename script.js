@@ -98,81 +98,107 @@ function detectAvatarGender(avatarValue = "", el = null) {
     avatarValue,
     el?.textContent || "",
     el?.querySelector("img")?.alt || "",
-    el?.dataset?.name || "",
-    el?.getAttribute("data-name") || ""
+    el?.querySelector("img")?.getAttribute("src") || "",
+    el?.dataset?.avatar || "",
+    el?.getAttribute("data-avatar") || ""
   ]
     .join(" ")
     .toLowerCase();
 
-  const maleKeywords = ["wolf", "lion", "tiger", "گورگ", "شێر", "پڵینگ"];
+  const maleKeywords = ["wolf", "lion", "tiger", "avatar1", "avatar2", "avatar3", "گورگ", "شێر", "پڵینگ"];
   const isMale = maleKeywords.some((key) => combinedText.includes(key));
   return isMale ? "male" : "female";
 }
 
-// هەڵبژاردنی گشتیی ئەڤەتار بۆ هەر بەکارهێنەرێک بە ئارەزووی خۆی
+// هەڵبژاردنی گشتیی ئەڤەتار و ڕێکخستنی لەگەڵ #avatarPickerGrid و #headerAvatarBadge
 function initPublicAvatarPicker({
   optionSelector = ".avatar-option",
-  previewSelector = "#currentAvatarPreview",
+  previewSelector = "#headerAvatarBadge, #currentAvatarPreview",
   onAvatarSelected = null
 } = {}) {
-  const options = document.querySelectorAll(optionSelector);
-  console.log("ژمارەی ئەڤەتارە دۆزراوەکان:", options.length);
-  if (!options.length) return;
+  const attachListeners = () => {
+    const options = document.querySelectorAll(optionSelector);
+    console.log("ژمارەی ئەڤەتارە دۆزراوەکان:", options.length);
+    if (!options.length) return;
 
-  options.forEach((el, index) => {
-    el.addEventListener("click", async () => {
-      const selectedAvatar =
-        el.dataset.avatar ||
-        el.getAttribute("data-avatar") ||
-        el.querySelector("img")?.getAttribute("src") ||
-        "";
+    options.forEach((el, index) => {
+      if (el.dataset.avatarPickerBound === "1") return;
+      el.dataset.avatarPickerBound = "1";
 
-      const gender = detectAvatarGender(selectedAvatar, el);
+      el.addEventListener("click", async () => {
+        const imgEl = el.querySelector("img");
+        const selectedAvatar =
+          el.dataset.avatar ||
+          el.getAttribute("data-avatar") ||
+          imgEl?.getAttribute("src") ||
+          "";
 
-      console.log(`کلیک کرا لە ئەڤەتاری #${index + 1}:`, {
-        selectedAvatar,
-        gender
+        const gender = detectAvatarGender(selectedAvatar, el);
+
+        console.log(`کلیک کرا لە ئەڤەتاری #${index + 1}:`, {
+          selectedAvatar,
+          gender,
+          label: (el.textContent || "").trim()
+        });
+
+        if (!selectedAvatar) {
+          console.warn("هیچ بەهایەک بۆ ئەم ئەڤەتارە نەدۆزرایەوە.");
+          return;
+        }
+
+        options.forEach((item) => item.classList.remove("active", "selected"));
+        el.classList.add("active", "selected");
+
+        const previewEl = document.querySelector(previewSelector);
+        if (previewEl) {
+          const previewImg = previewEl.tagName === "IMG" ? previewEl : previewEl.querySelector("img");
+          if (previewImg) {
+            previewImg.style.display = "";
+            previewImg.src = selectedAvatar;
+          } else if (previewEl.tagName !== "IMG") {
+            previewEl.style.backgroundImage = `url("${selectedAvatar}")`;
+          }
+        }
+
+        localStorage.setItem("selected_avatar", selectedAvatar);
+        localStorage.setItem("selected_avatar_gender", gender);
+
+        if (typeof window.selectProfileAvatar === "function") {
+          const matchedAvatar = Array.isArray(window.AVATAR_LIST)
+            ? window.AVATAR_LIST.find((a) => a.src === selectedAvatar || a.id === selectedAvatar)
+            : null;
+          if (matchedAvatar) {
+            window.selectedAvatarId = matchedAvatar.id;
+          }
+        }
+
+        if (typeof onAvatarSelected === "function") {
+          try {
+            await onAvatarSelected(selectedAvatar, el, gender);
+          } catch (err) {
+            console.error("هەڵە لە خەزنکردنی ئەڤەتار:", err);
+          }
+        }
       });
-
-      if (!selectedAvatar) {
-        console.warn("هیچ بەهایەک (data-avatar یان src) بۆ ئەم ئەڤەتارە نەدۆزرایەوە.");
-        return;
-      }
-
-      // لابردنی نیشانەی چالاک لە هەمووان و دانانی لەسەر هەڵبژێردراوەکە
-      options.forEach((item) => item.classList.remove("active", "selected"));
-      el.classList.add("active", "selected");
-
-      // نوێکردنەوەی وێنەی پیشاندانی پرۆفایل لە ڕووکاردا
-      const previewEl = document.querySelector(previewSelector);
-      if (previewEl) {
-        if (previewEl.tagName === "IMG") {
-          previewEl.src = selectedAvatar;
-        } else {
-          previewEl.style.backgroundImage = `url("${selectedAvatar}")`;
-        }
-      }
-
-      // خەزنکردنی کاتی لە localStorage
-      localStorage.setItem("selected_avatar", selectedAvatar);
-      localStorage.setItem("selected_avatar_gender", gender);
-
-      // بانگکردنی فەنکشنی خەزنکردن لە بنکەدراوە (Firebase) ئەگەر درابێت
-      if (typeof onAvatarSelected === "function") {
-        try {
-          await onAvatarSelected(selectedAvatar, el, gender);
-        } catch (err) {
-          console.error("هەڵە لە خەزنکردنی ئەڤەتار:", err);
-        }
-      }
     });
-  });
+  };
+
+  attachListeners();
+
+  // چاودێریکردنی دروستبوونی دووبارەی کارتەکان لەناو #avatarPickerGrid
+  const pickerContainer = document.getElementById("avatarPickerGrid") || document.body;
+  if (pickerContainer && typeof MutationObserver !== "undefined") {
+    const observer = new MutationObserver(() => {
+      attachListeners();
+    });
+    observer.observe(pickerContainer, { childList: true, subtree: true });
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   initPublicAvatarPicker({
     optionSelector: ".avatar-option",
-    previewSelector: "#currentAvatarPreview"
+    previewSelector: "#headerAvatarBadge, #currentAvatarPreview"
   });
   wakeUpOtpServer();
 });
