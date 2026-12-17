@@ -86,53 +86,29 @@ async function verifyServerOtp(phone, code, purpose = "register") {
   }
   return data;
 }
-// هەڵبژاردنی گشتیی ئەڤەتار بۆ هەر بەکارهێنەرێک بە ئارەزووی خۆی
-function initPublicAvatarPicker({
-  optionSelector = ".avatar-option", // کلاس یاخود سێلەکتەری هەر کارتێکی ئەڤەتار
-  previewSelector = "#currentAvatarPreview", // وێنەی سەرەکی پرۆفایل (ئەگەر هەبێت)
-  onAvatarSelected = null // فەنکشنی خەزنکردن لە Firebase یان state
-} = {}) {
-  const options = document.querySelectorAll(optionSelector);
-  if (!options.length) return;
 
-  options.forEach((el) => {
-    el.addEventListener("click", async () => {
-      const selectedAvatar =
-        el.dataset.avatar ||
-        el.getAttribute("data-avatar") ||
-        el.querySelector("img")?.getAttribute("src") ||
-        "";
+// دیاریکردنی ڕەگەزی ئەڤەتار: گورگ، شێر و پڵینگ بۆ نێر؛ ئەوانی تر بۆ مێ
+function detectAvatarGender(avatarValue = "", el = null) {
+  const explicitGender = el?.dataset?.gender || el?.getAttribute("data-gender");
+  if (explicitGender === "male" || explicitGender === "female") {
+    return explicitGender;
+  }
 
-      if (!selectedAvatar) return;
+  const combinedText = [
+    avatarValue,
+    el?.textContent || "",
+    el?.querySelector("img")?.alt || "",
+    el?.dataset?.name || "",
+    el?.getAttribute("data-name") || ""
+  ]
+    .join(" ")
+    .toLowerCase();
 
-      // لابردنی نیشانەی چالاک لە هەمووان و دانانی لەسەر هەڵبژێردراوەکە
-      options.forEach((item) => item.classList.remove("active", "selected"));
-      el.classList.add("active", "selected");
-
-      // نوێکردنەوەی وێنەی پیشاندانی پرۆفایل لە ڕووکاردا
-      const previewEl = document.querySelector(previewSelector);
-      if (previewEl) {
-        if (previewEl.tagName === "IMG") {
-          previewEl.src = selectedAvatar;
-        } else {
-          previewEl.style.backgroundImage = `url("${selectedAvatar}")`;
-        }
-      }
-
-      // خەزنکردنی کاتی لە localStorage
-      localStorage.setItem("selected_avatar", selectedAvatar);
-
-      // بانگکردنی فەنکشنی خەزنکردن لە بنکەدراوە (Firebase) ئەگەر درابێت
-      if (typeof onAvatarSelected === "function") {
-        try {
-          await onAvatarSelected(selectedAvatar, el);
-        } catch (err) {
-          console.error("هەڵە لە خەزنکردنی ئەڤەتار:", err);
-        }
-      }
-    });
-  });
+  const maleKeywords = ["wolf", "lion", "tiger", "گورگ", "شێر", "پڵینگ"];
+  const isMale = maleKeywords.some((key) => combinedText.includes(key));
+  return isMale ? "male" : "female";
 }
+
 // هەڵبژاردنی گشتیی ئەڤەتار بۆ هەر بەکارهێنەرێک بە ئارەزووی خۆی
 function initPublicAvatarPicker({
   optionSelector = ".avatar-option",
@@ -143,7 +119,7 @@ function initPublicAvatarPicker({
   console.log("ژمارەی ئەڤەتارە دۆزراوەکان:", options.length);
   if (!options.length) return;
 
-  options.forEach((el) => {
+  options.forEach((el, index) => {
     el.addEventListener("click", async () => {
       const selectedAvatar =
         el.dataset.avatar ||
@@ -151,8 +127,17 @@ function initPublicAvatarPicker({
         el.querySelector("img")?.getAttribute("src") ||
         "";
 
-      console.log("ئەڤەتاری هەڵبژێردراو:", selectedAvatar);
-      if (!selectedAvatar) return;
+      const gender = detectAvatarGender(selectedAvatar, el);
+
+      console.log(`کلیک کرا لە ئەڤەتاری #${index + 1}:`, {
+        selectedAvatar,
+        gender
+      });
+
+      if (!selectedAvatar) {
+        console.warn("هیچ بەهایەک (data-avatar یان src) بۆ ئەم ئەڤەتارە نەدۆزرایەوە.");
+        return;
+      }
 
       // لابردنی نیشانەی چالاک لە هەمووان و دانانی لەسەر هەڵبژێردراوەکە
       options.forEach((item) => item.classList.remove("active", "selected"));
@@ -170,11 +155,12 @@ function initPublicAvatarPicker({
 
       // خەزنکردنی کاتی لە localStorage
       localStorage.setItem("selected_avatar", selectedAvatar);
+      localStorage.setItem("selected_avatar_gender", gender);
 
       // بانگکردنی فەنکشنی خەزنکردن لە بنکەدراوە (Firebase) ئەگەر درابێت
       if (typeof onAvatarSelected === "function") {
         try {
-          await onAvatarSelected(selectedAvatar, el);
+          await onAvatarSelected(selectedAvatar, el, gender);
         } catch (err) {
           console.error("هەڵە لە خەزنکردنی ئەڤەتار:", err);
         }
@@ -183,13 +169,10 @@ function initPublicAvatarPicker({
   });
 }
 
-// بانگکردنی فەنکشنەکە کاتێک پەڕەکە تەواو دەبێت
 document.addEventListener("DOMContentLoaded", () => {
   initPublicAvatarPicker({
     optionSelector: ".avatar-option",
     previewSelector: "#currentAvatarPreview"
   });
+  wakeUpOtpServer();
 });
-
-wakeUpOtpServer();
-wakeUpOtpServer();
