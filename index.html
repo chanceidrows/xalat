@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>خەڵات - بزانە و خەڵات وەربگرە</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#D4554C" />
+  <meta name="theme-color" content="#090D16" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="خەڵات" />
@@ -20,610 +20,400 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <style>
     :root {
-      --bg: #262527;
-      --card: #302f32;
-      --card-light: #3a393c;
-      --primary: #D4554C;
-      --accent: #E47C73;
-      --success: #22c55e;
-      --danger: #D4554C;
+      --bg: #090D16;
+      --bg-soft: #111827;
+      --card: rgba(22, 31, 51, 0.88);
+      --card-light: rgba(30, 41, 66, 0.65);
+      --primary: #FF4D6D;
+      --primary-hover: #e11d48;
+      --secondary-accent: #6366F1;
+      --accent: #FF758F;
+      --success: #10B981;
+      --danger: #ef4444;
       --warning: #f59e0b;
-      --text: #FFFFFF;
-      --muted: #d1d5db;
-      --border: rgba(255, 255, 255, 0.14);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: rgba(148, 163, 184, 0.14);
+      --glass: rgba(9, 13, 22, 0.72);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 13px;
+      --shadow: 0 22px 50px rgba(0, 0, 0, 0.58);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
+
     body {
-      background: radial-gradient(circle at top, #362727 0%, var(--bg) 60%);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255, 77, 109, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 88% 92%, rgba(99, 102, 241, 0.18) 0%, transparent 45%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 16px 12px 50px;
+      padding: 14px 12px 48px;
     }
-    .app-container { width: 100%; max-width: 560px; position: relative; }
 
+    .app-container { width: 100%; max-width: 480px; position: relative; }
+
+    /* Toast */
     #toastContainer {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 99999;
-      width: 92%;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 99999; width: 92%; max-width: 440px;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
     }
     .toast-item {
-      padding: 13px 16px;
-      border-radius: 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      animation: slideDownToast 0.25s ease-out;
-      pointer-events: auto;
+      padding: 12px 16px; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 600;
+      backdrop-filter: blur(16px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      display: flex; align-items: center; gap: 10px;
+      animation: slideDownToast 0.25s ease-out; pointer-events: auto;
     }
-    .toast-error { background: #b91c1c; color: #fff; border: 1px solid #f87171; }
-    .toast-success { background: #15803d; color: #fff; border: 1px solid #4ade80; }
-    .toast-info { background: #1d4ed8; color: #fff; border: 1px solid #60a5fa; }
+    .toast-error { background: rgba(185, 28, 28, 0.94); color: #fff; border: 1px solid rgba(248, 113, 113, 0.5); }
+    .toast-success { background: rgba(5, 150, 105, 0.94); color: #fff; border: 1px solid rgba(52, 211, 153, 0.5); }
+    .toast-info { background: rgba(79, 70, 229, 0.94); color: #fff; border: 1px solid rgba(129, 140, 248, 0.5); }
     @keyframes slideDownToast {
-      from { opacity: 0; transform: translateY(-16px); }
+      from { opacity: 0; transform: translateY(-14px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Modals */
     .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 14, 16, 0.88);
-      backdrop-filter: blur(8px);
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      position: fixed; inset: 0; background: rgba(4, 7, 15, 0.84); backdrop-filter: blur(12px);
+      z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-box {
-      background: var(--card);
-      border: 1px solid var(--accent);
-      border-radius: 20px;
-      padding: 22px 18px;
-      width: 100%;
-      max-width: 420px;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      position: relative;
+      background: #161F33; border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-lg); padding: 24px 18px; width: 100%; max-width: 400px;
+      text-align: center; box-shadow: var(--shadow); position: relative;
     }
-    .modal-box h3 { font-size: 1.2rem; margin-bottom: 8px; color: #fff; }
-    .modal-box p { font-size: 0.9rem; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+    .modal-box h3 { font-size: 1.15rem; margin-bottom: 8px; color: #fff; }
+    .modal-box p { font-size: 0.86rem; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
     .modal-close-btn {
-      position: absolute;
-      left: 14px;
-      top: 12px;
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 1.3rem;
-      cursor: pointer;
+      position: absolute; left: 14px; top: 12px; background: rgba(255,255,255,0.08);
+      border: none; color: var(--muted); font-size: 1.2rem; width: 32px; height: 32px;
+      border-radius: 50%; cursor: pointer;
     }
     .verify-countdown {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #fbbf24;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      padding: 12px;
-      border-radius: 12px;
-      margin-top: 10px;
+      font-size: 0.96rem; font-weight: 700; color: #fbbf24;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 10px; border-radius: var(--radius-sm); margin-top: 10px;
     }
 
-    .chip-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-      justify-content: flex-start;
-    }
+    /* Chips & Pledge */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; justify-content: flex-start; }
     .chip-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 7px 11px;
-      border-radius: 10px;
-      font-size: 0.84rem;
-      cursor: pointer;
-      user-select: none;
-      color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(9, 13, 22, 0.65); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 999px; font-size: 0.82rem; cursor: pointer; color: var(--text);
     }
     .chip-item input { width: auto; margin: 0; accent-color: var(--primary); }
     .pledge-box {
-      background: rgba(212, 85, 76, 0.14);
-      border: 1px solid var(--accent);
-      border-radius: 12px;
-      padding: 10px 12px;
-      text-align: right;
-      font-size: 0.84rem;
-      margin: 12px 0;
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      cursor: pointer;
-      color: #fff;
-      line-height: 1.5;
+      background: rgba(255, 77, 109, 0.1); border: 1px solid rgba(255, 77, 109, 0.35);
+      border-radius: var(--radius-sm); padding: 10px 12px; text-align: right;
+      font-size: 0.82rem; margin: 12px 0; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; line-height: 1.5;
     }
     .pledge-box input { width: auto; margin-top: 3px; accent-color: var(--primary); }
 
+    /* Social buttons */
     .social-btn {
-      width: 100%;
-      padding: 13px 16px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.15s;
+      width: 100%; padding: 12px 14px; border: none; border-radius: var(--radius-sm);
+      font-size: 0.92rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.18s;
     }
     .social-btn:active { transform: scale(0.97); }
     .social-facebook { background: #1877F2; color: #fff; }
-    .social-instagram { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #fff; }
-    .social-tiktok { background: #010101; color: #fff; border: 2px solid #25F4EE; box-shadow: 0 0 10px rgba(254, 44, 85, 0.45); }
-    .social-youtube { background: #FF0000; color: #fff; }
-    .social-snapchat { background: #FFFC00; color: #000000; }
-    .social-telegram { background: #26A5E4; color: #fff; }
-    .social-whatsapp { background: #25D366; color: #fff; }
-    .social-x { background: #000000; color: #fff; border: 1px solid #555; }
-    .social-other { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; }
+    .social-instagram { background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); color: #fff; }
+    .social-tiktok { background: #09090b; color: #fff; border: 1px solid #25F4EE; }
+    .social-youtube { background: #ef4444; color: #fff; }
+    .social-snapchat { background: #facc15; color: #000; }
+    .social-telegram { background: #0ea5e9; color: #fff; }
+    .social-whatsapp { background: #22c55e; color: #fff; }
+    .social-x { background: #09090b; color: #fff; border: 1px solid #3f3f46; }
+    .social-other { background: linear-gradient(135deg, var(--primary), var(--secondary-accent)); color: #fff; }
 
-    .heart-packages-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 8px;
-      margin-bottom: 10px;
-    }
+    /* Packages */
+    .heart-packages-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 10px; }
     .heart-pkg-btn {
-      background: var(--card-light);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 10px;
-      color: #fff;
-      cursor: pointer;
-      text-align: center;
-      transition: 0.2s;
+      background: rgba(9, 13, 22, 0.65); border: 1.5px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 10px; color: #fff; cursor: pointer; text-align: center; transition: 0.2s;
     }
-    .heart-pkg-btn:hover { background: rgba(212, 85, 76, 0.2); border-color: var(--accent); }
+    .heart-pkg-btn:hover { border-color: var(--primary); background: rgba(255, 77, 109, 0.12); }
     .heart-pkg-btn.selected {
-      background: rgba(212, 85, 76, 0.3);
-      border-color: var(--primary);
-      box-shadow: 0 0 12px rgba(212, 85, 76, 0.45);
+      background: rgba(255, 77, 109, 0.2); border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.24);
     }
-    .heart-pkg-btn strong { display: block; font-size: 1rem; margin-bottom: 4px; color: #fff; }
-    .heart-pkg-btn span { font-size: 0.84rem; color: var(--accent); font-weight: 700; }
+    .heart-pkg-btn strong { display: block; font-size: 0.98rem; margin-bottom: 3px; }
+    .heart-pkg-btn span { font-size: 0.8rem; color: var(--accent); font-weight: 700; }
 
-    .payment-methods-grid { display: flex; flex-direction: column; gap: 10px; }
-    .payment-card { background: var(--card-light); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .payment-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .payment-number-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--bg);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-family: monospace;
-      font-size: 0.95rem;
-      margin-top: 6px;
+    /* Simplified Payment Switch */
+    .buy-method-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+    }
+    .buy-method-btn {
+      background: rgba(9, 13, 22, 0.65); border: 1.5px solid var(--border);
+      color: var(--muted); border-radius: var(--radius-md); padding: 12px 10px;
+      font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .buy-method-btn.active {
+      background: linear-gradient(135deg, rgba(255, 77, 109, 0.22), rgba(99, 102, 241, 0.2));
+      border-color: var(--primary); color: #fff;
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
+    }
+
+    /* Payment Cards (Wallet images only + label جزدان) */
+    .payment-methods-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .payment-card {
+      background: rgba(9, 13, 22, 0.62); border: 1.5px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px; text-align: center; cursor: pointer; transition: 0.2s;
+    }
+    .payment-card.selected-wallet {
+      border-color: var(--primary); background: rgba(255, 77, 109, 0.14);
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.2);
     }
     .payment-qr-img {
-      display: block;
-      max-width: 180px;
-      width: 100%;
-      margin: 10px auto 4px;
-      border-radius: 10px;
-      border: 2px solid var(--border);
-      background: #fff;
-      padding: 4px;
+      display: block; max-width: 100%; width: 100%; max-height: 150px; object-fit: contain;
+      margin: 6px auto 4px; border-radius: 12px; background: #fff; padding: 5px;
     }
 
-    .user-identity { display: flex; align-items: center; gap: 10px; }
+    /* Avatar & Identity */
+    .user-identity { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .user-avatar-badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 2px solid var(--accent);
-      background: var(--bg);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.6rem;
-      flex-shrink: 0;
+      width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--primary);
+      background: var(--bg); overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; flex-shrink: 0; cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
     }
     .user-avatar-badge img { width: 100%; height: 100%; object-fit: cover; }
-    .avatar-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin: 10px 0 16px;
-    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 14px; }
     .avatar-option {
-      background: var(--card-light);
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: 0.2s;
-      color: var(--text);
+      background: rgba(9, 13, 22, 0.6); border: 1.5px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 6px; display: flex; flex-direction: column;
+      align-items: center; gap: 5px; cursor: pointer; transition: 0.2s; color: var(--text);
     }
-    .avatar-option:hover { border-color: var(--accent); }
-    .avatar-option.selected {
-      border-color: var(--primary);
-      background: rgba(212, 85, 76, 0.25);
-      box-shadow: 0 0 12px rgba(212, 85, 76, 0.4);
-    }
+    .avatar-option.selected { border-color: var(--primary); background: rgba(255, 77, 109, 0.18); }
     .avatar-circle {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      overflow: hidden;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2rem;
+      width: 52px; height: 52px; border-radius: 50%; overflow: hidden;
+      background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
     }
     .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
-    .avatar-option span { font-size: 0.8rem; font-weight: 700; }
+    .avatar-option span { font-size: 0.78rem; font-weight: 600; }
 
-    .online-pill {
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      z-index: 999;
-      background: rgba(38, 37, 39, 0.92);
-      border: 1px solid var(--accent);
-      color: #FFFFFF;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      backdrop-filter: blur(6px);
+    /* Brand Header */
+    .brand-header { text-align: center; margin: 10px 0 14px; }
+    .brand-header h1 {
+      font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #F8FAFC 25%, #FF4D6D 70%, #6366F1 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .online-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 8px #22c55e; }
 
-    .brand-header { text-align: center; margin-bottom: 16px; margin-top: 22px; }
-    .brand-header h1 { font-size: 1.65rem; color: #FFFFFF; }
-
-    .notif-banner {
-      background: linear-gradient(135deg, rgba(212, 85, 76, 0.28), rgba(228, 124, 115, 0.2));
-      border: 1px solid var(--accent);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      font-size: 0.86rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+    /* Banners */
+    .notif-banner, .pwa-install-banner {
+      background: rgba(22, 31, 51, 0.9); border: 1px solid rgba(255, 77, 109, 0.35);
+      border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px;
+      font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      backdrop-filter: blur(12px);
     }
+    .pwa-install-banner { border-color: rgba(16, 185, 129, 0.4); }
     .mobile-push-consent-box {
-      background: var(--bg);
-      border: 1px solid var(--accent);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: rgba(9, 13, 22, 0.6); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 8px;
     }
-    .mobile-push-consent-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .mobile-push-consent-title {
-      font-size: 0.94rem;
-      font-weight: 800;
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .mobile-push-consent-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.5;
-    }
+    .mobile-push-consent-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mobile-push-consent-title { font-size: 0.84rem; font-weight: 700; color: #fff; }
+    .mobile-push-consent-sub { font-size: 0.76rem; color: var(--muted); }
 
+    /* Main Card */
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-      margin-bottom: 14px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px;
+      backdrop-filter: blur(18px); box-shadow: var(--shadow); margin-bottom: 12px;
     }
     .hidden { display: none !important; }
+
+    /* Segmented Tabs */
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      background: var(--bg);
-      padding: 5px;
-      border-radius: 12px;
-      margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+      background: rgba(9, 13, 22, 0.72); padding: 4px;
+      border-radius: 14px; margin-bottom: 14px; border: 1px solid var(--border);
     }
     .tabs-2 { grid-template-columns: 1fr 1fr; }
     .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      padding: 9px 2px;
-      border-radius: 9px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.74rem;
-      transition: 0.2s;
+      background: transparent; color: var(--muted); border: none;
+      padding: 9px 6px; border-radius: 10px; cursor: pointer;
+      font-weight: 700; font-size: 0.82rem; transition: 0.2s; white-space: nowrap;
     }
-    .tab-btn.active { background: var(--primary); color: #FFFFFF; }
-    .form-group { margin-bottom: 12px; text-align: right; }
-    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary-accent));
+      color: #fff; box-shadow: 0 4px 16px rgba(255, 77, 109, 0.35);
+    }
+
+    /* Forms */
+    .form-group { margin-bottom: 10px; text-align: right; }
+    label { display: block; font-size: 0.79rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
     input, select, textarea {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.94rem;
-      outline: none;
+      width: 100%; padding: 11px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: rgba(9, 13, 22, 0.78);
+      color: var(--text); font-size: 0.9rem; outline: none; transition: 0.18s;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-    input:disabled { opacity: 0.6; cursor: not-allowed; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
+    }
+    input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Buttons */
     .btn {
-      width: 100%;
-      padding: 11px 14px;
-      border: none;
-      border-radius: 11px;
-      font-size: 0.94rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.2s;
+      width: 100%; padding: 11px 14px; border: none; border-radius: var(--radius-sm);
+      font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: 0.18s;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #FFFFFF; }
-    .btn-success { background: var(--success); color: #052e16; }
-    .btn-warning { background: var(--accent); color: #FFFFFF; }
-    .btn-secondary { background: var(--card-light); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(212, 85, 76, 0.18); color: var(--accent); border: 1px solid rgba(212, 85, 76, 0.45); }
-    .btn-sm { width: auto; padding: 7px 12px; font-size: 0.8rem; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--secondary-accent));
+      color: #fff; box-shadow: 0 6px 18px rgba(255, 77, 109, 0.28);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), #059669);
+      color: #fff; box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+    }
+    .btn-warning { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; }
+    .btn-secondary { background: rgba(51, 65, 85, 0.65); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-sm { width: auto; padding: 6px 11px; font-size: 0.76rem; border-radius: 10px; }
+
     .forgot-link {
-      display: block;
-      text-align: center;
-      margin-top: 12px;
-      color: var(--accent);
-      font-size: 0.86rem;
-      text-decoration: none;
-      cursor: pointer;
+      display: block; text-align: center; margin-top: 12px;
+      color: var(--accent); font-size: 0.82rem; text-decoration: none;
     }
-    .forgot-link:hover { text-decoration: underline; }
 
+    /* Notices & Alerts */
     .verify-notice-box {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 0.82rem;
-      color: #fde68a;
-      line-height: 1.55;
-      text-align: right;
+      background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: var(--radius-sm); padding: 9px 11px; margin-bottom: 10px;
+      font-size: 0.8rem; color: #e2e8f0; line-height: 1.5; text-align: right;
     }
+    .alert { padding: 9px 12px; border-radius: var(--radius-sm); font-size: 0.82rem; margin-bottom: 10px; text-align: center; }
+    .alert-error { color: #fecaca; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .alert-success { color: #a7f3d0; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .alert-info { color: #fecdd3; background: rgba(255, 77, 109, 0.14); border: 1px solid rgba(255, 77, 109, 0.3); }
 
-    .alert { padding: 10px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 12px; text-align: center; }
-    .alert-error { color: #FFFFFF; background: rgba(212, 85, 76, 0.25); border: 1px solid var(--primary); }
-    .alert-success { color: #86efac; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); }
-    .alert-info { color: #FFFFFF; background: rgba(228, 124, 115, 0.18); border: 1px solid var(--accent); }
-
+    /* User bar & Merged Red Heart Button */
     .user-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
     }
     .user-id-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--accent);
-      color: var(--accent);
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-family: monospace;
-      margin-top: 4px;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(9, 13, 22, 0.7); border: 1px solid rgba(255, 77, 109, 0.35);
+      color: var(--accent); padding: 3px 9px; border-radius: 999px;
+      font-size: 0.76rem; font-family: monospace; margin-top: 3px; cursor: pointer;
     }
-    .stats-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
-    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
-    .stat-box span { display: block; font-size: 0.82rem; color: var(--muted); }
-    .stat-box strong { font-size: 1.3rem; color: #FFFFFF; }
+    .heart-action-card {
+      width: 100%; border: 1px solid rgba(255, 77, 109, 0.35);
+      background: linear-gradient(135deg, rgba(255, 77, 109, 0.2), rgba(99, 102, 241, 0.16));
+      border-radius: var(--radius-md); padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; cursor: pointer; color: #fff; transition: 0.2s;
+    }
+    .heart-action-card:active { transform: scale(0.985); }
+    .heart-action-card .label-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .heart-action-card .main-label { font-size: 0.94rem; font-weight: 800; color: #fff; }
+    .heart-action-card .sub-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .heart-action-card .heart-count-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(9, 13, 22, 0.55); border: 1px solid rgba(255, 77, 109, 0.45);
+      padding: 6px 12px; border-radius: 999px; font-size: 1.15rem; font-weight: 800; color: #fff;
+    }
 
-    .level-card { background: var(--card-light); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 12px; }
-    .level-card.locked-card { opacity: 0.82; border-color: rgba(212, 85, 76, 0.4); }
-    .level-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-    .level-card h4 { font-size: 1.05rem; margin-bottom: 4px; color: #FFFFFF; }
+    /* Footer complaint link */
+    .home-footer {
+      margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; justify-content: center;
+    }
+    .footer-complaint-btn {
+      background: rgba(9, 13, 22, 0.55); border: 1px solid var(--border);
+      color: var(--muted); padding: 9px 18px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .footer-complaint-btn:hover { color: #fff; border-color: var(--primary); }
+
+    /* Level Cards */
+    .level-card {
+      background: rgba(9, 13, 22, 0.6); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px; transition: 0.2s;
+    }
+    .level-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .level-card h4 { font-size: 0.98rem; margin-bottom: 4px; color: #fff; font-weight: 700; }
     .level-time-badge {
-      display: inline-block;
-      font-size: 0.78rem;
-      background: rgba(245, 158, 11, 0.18);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      padding: 2px 8px;
-      border-radius: 8px;
-      margin-right: 6px;
-      font-weight: 700;
-      vertical-align: middle;
+      display: inline-block; font-size: 0.72rem; background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 2px 7px; border-radius: 999px; margin-right: 4px; font-weight: 700;
     }
     .prize-tag {
-      display: inline-block;
-      background: rgba(212, 85, 76, 0.2);
-      color: var(--accent);
-      border: 1px solid rgba(228, 124, 115, 0.45);
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      margin-bottom: 6px;
+      display: inline-block; background: rgba(255, 77, 109, 0.16); color: var(--accent);
+      border: 1px solid rgba(255, 77, 109, 0.28); padding: 3px 9px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 700; margin-bottom: 4px;
     }
     .countdown-box {
-      background: var(--bg);
-      border: 1px dashed var(--accent);
-      color: var(--accent);
-      padding: 9px;
-      border-radius: 10px;
-      text-align: center;
-      font-size: 0.86rem;
-      font-weight: 700;
-      margin-top: 8px;
+      background: rgba(9, 13, 22, 0.7); border: 1px dashed rgba(255, 77, 109, 0.4);
+      color: var(--accent); padding: 8px 10px; border-radius: var(--radius-sm);
+      text-align: center; font-size: 0.8rem; font-weight: 600; margin-top: 8px;
     }
     .link-task-box {
-      background: rgba(212, 85, 76, 0.14);
-      border: 1px solid rgba(228, 124, 115, 0.4);
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 8px;
-      font-size: 0.84rem;
+      background: rgba(255, 77, 109, 0.1); border: 1px solid rgba(255, 77, 109, 0.28);
+      border-radius: var(--radius-sm); padding: 9px; margin-top: 8px; font-size: 0.8rem;
     }
 
-    .pre-quiz-box { text-align: center; padding: 20px 10px; }
+    /* Pre-quiz & Quiz */
+    .pre-quiz-box { text-align: center; padding: 18px 8px; }
     .pre-quiz-circle {
-      width: 110px;
-      height: 110px;
-      border-radius: 50%;
-      border: 4px solid var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 16px auto;
-      font-size: 2.2rem;
-      font-weight: 900;
-      color: #fff;
-      background: rgba(212, 85, 76, 0.18);
-      box-shadow: 0 0 25px rgba(212, 85, 76, 0.35);
+      width: 100px; height: 100px; border-radius: 50%; border: 4px solid var(--primary);
+      display: flex; align-items: center; justify-content: center; margin: 14px auto;
+      font-size: 2rem; font-weight: 800; color: #fff; background: rgba(255, 77, 109, 0.15);
     }
-    .pre-quiz-circle.locked-circle {
-      border-color: var(--danger);
-      background: rgba(212, 85, 76, 0.35);
-      box-shadow: 0 0 30px rgba(212, 85, 76, 0.65);
-    }
+    .pre-quiz-circle.locked-circle { border-color: var(--danger); background: rgba(239, 68, 68, 0.25); }
     .pre-quiz-warning {
-      background: rgba(212, 85, 76, 0.28);
-      border: 2px solid var(--primary);
-      color: #fff;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      margin-top: 14px;
-      line-height: 1.6;
-      animation: pulseWarn 1.2s infinite alternate;
+      background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger);
+      color: #fff; padding: 10px; border-radius: var(--radius-sm); font-size: 0.84rem; font-weight: 600; margin-top: 12px;
     }
-    @keyframes pulseWarn {
-      from { transform: scale(1); }
-      to { transform: scale(1.02); }
-    }
-
-    .quiz-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.88rem; color: var(--accent); }
-    .timer-wrapper { background: var(--bg); border-radius: 10px; overflow: hidden; height: 10px; margin-bottom: 10px; }
-    .timer-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.95s linear; }
+    .quiz-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.84rem; color: var(--accent); font-weight: 700; }
+    .timer-wrapper { background: rgba(9, 13, 22, 0.8); border-radius: 999px; overflow: hidden; height: 8px; margin-bottom: 8px; }
+    .timer-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary-accent)); transition: width 0.95s linear; }
     .timer-bar.locked { background: var(--danger); }
-    .timer-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 0.88rem; font-weight: 700; }
-    .lock-pill { padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; }
-    .lock-open { background: rgba(228, 124, 115, 0.18); color: var(--accent); }
-    .lock-closed { background: rgba(212, 85, 76, 0.3); color: #FFFFFF; }
-
-    .question-text { font-size: 1.12rem; line-height: 1.65; margin-bottom: 16px; }
-    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .timer-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.82rem; font-weight: 700; }
+    .lock-pill { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; }
+    .lock-open { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .lock-closed { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .question-text { font-size: 1.05rem; line-height: 1.6; margin-bottom: 14px; font-weight: 600; }
+    .options-list { display: flex; flex-direction: column; gap: 9px; }
     .option-btn {
-      width: 100%;
-      text-align: right;
-      padding: 13px 15px;
-      background: var(--card-light);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      color: var(--text);
-      font-size: 0.96rem;
-      cursor: pointer;
-      transition: 0.15s;
+      width: 100%; text-align: right; padding: 12px 14px;
+      background: rgba(9, 13, 22, 0.65); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text); font-size: 0.92rem; cursor: pointer; transition: 0.15s;
     }
-    .option-btn.selected { border-color: var(--accent); background: rgba(228, 124, 115, 0.22); }
-    .option-btn.correct { border-color: var(--success); background: rgba(34, 197, 94, 0.25); }
-    .option-btn.wrong { border-color: var(--primary); background: rgba(212, 85, 76, 0.3); }
+    .option-btn.selected { border-color: var(--primary); background: rgba(255, 77, 109, 0.18); }
+    .option-btn.correct { border-color: var(--success); background: rgba(16, 185, 129, 0.22); }
+    .option-btn.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.24); }
     .option-btn:disabled { cursor: not-allowed; opacity: 0.85; }
 
+    /* Result, Surveys & Store */
     .result-box { text-align: center; }
-    .result-icon { font-size: 2.8rem; margin-bottom: 8px; }
+    .result-icon { font-size: 2.6rem; margin-bottom: 6px; }
     .mistake-details {
-      text-align: right;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin: 14px 0;
-      font-size: 0.9rem;
-      line-height: 1.7;
+      text-align: right; background: rgba(9, 13, 22, 0.65); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px; margin: 12px 0; font-size: 0.86rem; line-height: 1.65;
     }
-    .survey-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px; }
-    .store-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
-    .store-box h4 { margin-bottom: 10px; font-size: 0.98rem; color: var(--accent); }
-    .ai-note {
-      font-size: 0.8rem;
-      color: #FFFFFF;
-      background: rgba(228, 124, 115, 0.15);
-      border: 1px solid rgba(228, 124, 115, 0.35);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-top: 6px;
-      line-height: 1.5;
+    .survey-card, .store-box {
+      background: rgba(9, 13, 22, 0.56); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px;
     }
-    .text-danger { color: var(--accent); }
-    .text-success { color: #4ade80; }
-    .empty-state { text-align: center; color: var(--muted); padding: 20px; font-size: 0.9rem; }
-    .pwa-install-banner {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(212, 85, 76, 0.18));
-      border: 1px solid rgba(74, 222, 128, 0.45);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      font-size: 0.84rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+    .store-box h4 { margin-bottom: 10px; font-size: 0.95rem; color: #fff; font-weight: 700; }
+    .text-danger { color: #fca5a5; }
+    .text-success { color: #6ee7b7; }
+    .empty-state {
+      text-align: center; color: var(--muted); padding: 26px 14px; font-size: 0.88rem;
+      background: rgba(9, 13, 22, 0.45); border: 1px dashed var(--border); border-radius: var(--radius-md);
     }
   </style>
 </head>
@@ -649,29 +439,28 @@
       <button class="modal-close-btn" onclick="closeResetPinModal()">&times;</button>
       <div style="font-size: 2.2rem; margin-bottom: 6px;">🔑</div>
       <h3>گۆڕینی وشەی نهێنی</h3>
-      <p>ڕێگەیەک هەڵبژێرە بۆ گەڕاندنەوەی وشەی نهێنی (بە کۆدی SMS بۆ مۆبایل یان بە ئیمەیڵ):</p>
+      <p>ڕێگەیەک هەڵبژێرە بۆ گەڕاندنەوەی وشەی نهێنی:</p>
 
       <div class="tabs tabs-2" style="margin-bottom: 12px;">
-        <button type="button" class="tab-btn active" id="tabResetByPhone" onclick="switchResetMethod('phone')">📱 ژمارەی مۆبایل (SMS)</button>
-        <button type="button" class="tab-btn" id="tabResetByEmail" onclick="switchResetMethod('email')">📧 ئیمەیڵ (Email)</button>
+        <button type="button" class="tab-btn active" id="tabResetByPhone" onclick="switchResetMethod('phone')">📱 ژمارەی مۆبایل</button>
+        <button type="button" class="tab-btn" id="tabResetByEmail" onclick="switchResetMethod('email')">📧 ئیمەیڵ</button>
       </div>
 
-      <!-- گەڕاندنەوە بە ژمارەی مۆبایل -->
       <div id="resetByPhoneSection">
         <div id="resetPhoneStep1">
           <div class="form-group">
             <label>ژمارەی مۆبایلی تۆمارکراو *</label>
             <input type="tel" id="resetPhoneInput" maxlength="11" placeholder="07xxxxxxxxx" oninput="formatPhoneInput(this)" dir="ltr" style="text-align:left;" />
           </div>
-          <button type="button" class="btn btn-primary" id="btnSendResetOtp" onclick="sendPasswordResetOtp()">📲 ناردنی کۆدی SMS</button>
+          <button type="button" class="btn btn-primary" id="btnSendResetOtp" onclick="sendPasswordResetOtp()">ناردنی کۆدی واتسئاپ</button>
         </div>
 
         <div id="resetPhoneStep2" class="hidden">
           <div class="verify-notice-box" style="text-align:center;">
-            📩 کۆدی پشتڕاستکردنەوە نێردرا بۆ ژمارەکەت. تکایە کۆدەکە و وشەی نهێنییە نوێیەکە بنووسە:
+            ئەو کۆدەی بۆمان نارد بۆ واتسئاپەکەت لێرە بنووسە
           </div>
           <div class="form-group">
-            <label>کۆدی SMS (OTP) *</label>
+            <label>کۆدی واتسئاپ *</label>
             <input type="text" id="resetOtpCodeInput" maxlength="6" placeholder="123456" dir="ltr" style="text-align:center; letter-spacing:4px; font-weight:800;" />
           </div>
           <div class="form-group">
@@ -683,7 +472,6 @@
         </div>
       </div>
 
-      <!-- گەڕاندنەوە بە ئیمەیڵ -->
       <div id="resetByEmailSection" class="hidden">
         <div class="form-group">
           <label>ئیمەیڵی تۆمارکراو (Email)</label>
@@ -704,7 +492,7 @@
 
       <label><strong>١. بەکارهێنەری چ پلاتفۆرمێکیت؟</strong></label>
       <div class="chip-group" id="onbPlatforms">
-        <label class="chip-item" style="border-color: var(--accent);">
+        <label class="chip-item" style="border-color: var(--primary);">
           <input type="checkbox" id="platAll" onchange="toggleAllPlatforms(this)" /> هەموویم هەیە
         </label>
         <label class="chip-item"><input type="checkbox" class="plat-cb" value="ئینستاگرام" /> ئینستاگرام</label>
@@ -758,11 +546,6 @@
     </div>
   </div>
 
-  <div id="onlinePill" class="online-pill">
-    <span class="online-dot"></span>
-    <span>ئەندامانی سەر هێڵ: <strong id="onlineCount">1</strong></span>
-  </div>
-
   <div class="app-container">
     <div class="brand-header">
       <h1>بزانە و خەڵات وەربگرە</h1>
@@ -789,9 +572,6 @@
       </div>
 
       <div id="loginForm">
-        <div class="verify-notice-box">
-          ℹ️ بە <strong>ژمارەی مۆبایل</strong> یان <strong>ئیمەیڵ</strong> و وشەی نهێنی ڕاستەوخۆ بچۆ ژوورەوە (بێ پێویستی بە کۆدی SMS).
-        </div>
         <div class="form-group">
           <label>ژمارەی مۆبایل یان ئیمەیڵ</label>
           <input type="text" id="loginIdentifier" placeholder="07xxxxxxxxx یان example@gmail.com" dir="ltr" style="text-align:left;" />
@@ -808,10 +588,6 @@
       </div>
 
       <div id="registerForm" class="hidden">
-        <div class="verify-notice-box">
-          📱 <strong>تۆمارکردن بە ژمارەی مۆبایل:</strong> تەنها ناو و ژمارەی مۆبایل پێویستن؛ کۆدی پشتڕاستکردنەوە بە نامە (SMS) دەگاتە مۆبایلەکەت. خانەی ئیمەیڵ ئارەزوومەندانەیە (Optional).
-        </div>
-
         <div id="registerFieldsBox">
           <div class="form-group">
             <label>ناوی بەکارهێنەر *</label>
@@ -869,16 +645,17 @@
             <label>وشەی نهێنی (لانی کەم ٤ پیت یان ژمارە) *</label>
             <input type="password" id="regPin" minlength="4" placeholder="لانی کەم ٤ پیت یان ژمارە بنووسە" />
           </div>
-          <button type="button" class="btn btn-primary" id="btnRegisterStart" onclick="handleRegister()">📲 ناردنی کۆدی SMS و تۆمارکردن</button>
+          <button type="button" class="btn btn-primary" id="btnRegisterStart" onclick="handleRegister()">بەردەوامبوون و تۆمارکردن</button>
         </div>
 
-        <!-- هەنگاوی پشتڕاستکردنەوەی کۆدی SMS لە کاتی خۆتۆمارکردن -->
+        <!-- هەنگاوی پشتڕاستکردنەوەی کۆدی واتسئاپ لە کاتی خۆتۆمارکردن -->
         <div id="registerOtpBox" class="hidden">
           <div class="verify-notice-box" style="text-align:center;">
-            📩 کۆدی پشتڕاستکردنەوە نێردرا بۆ ژمارە <strong id="regOtpPhoneDisplay" dir="ltr"></strong>.<br>تکایە کۆدەکە بنووسە بۆ تەواوکردنی تۆمارکردن:
+            ئەو کۆدەی بۆمان نارد بۆ واتسئاپەکەت لێرە بنووسە
+            <br /><strong id="regOtpPhoneDisplay" dir="ltr" style="color:var(--accent);"></strong>
           </div>
           <div class="form-group">
-            <label>کۆدی دڵنیایی (SMS OTP) *</label>
+            <label>کۆدی واتسئاپ *</label>
             <input type="text" id="regOtpCode" maxlength="6" placeholder="123456" dir="ltr" style="text-align:center; letter-spacing:4px; font-weight:800; font-size:1.1rem;" />
           </div>
           <button type="button" class="btn btn-success" id="btnVerifyRegisterOtp" onclick="confirmRegisterOtp()">✅ پشتڕاستکردنەوەی کۆد و چوونەژوورەوە</button>
@@ -894,9 +671,9 @@
     <div id="homeScreen" class="card hidden">
       <div class="user-bar">
         <div class="user-identity">
-          <div class="user-avatar-badge" id="headerAvatarBadge">🦁</div>
+          <div class="user-avatar-badge" id="headerAvatarBadge" onclick="switchHomeTab('profile')" title="پرۆفایل">🦁</div>
           <div>
-            <h3 id="displayUserName">بەکارهێنەر</h3>
+            <h3 id="displayUserName" onclick="switchHomeTab('profile')" style="cursor:pointer;">بەکارهێنەر</h3>
             <div class="user-id-pill" onclick="copyUserId()" title="کرتە بکە بۆ کۆپیکردن">
               <span>ID:</span>
               <strong id="displayUserId">i0000c0000</strong>
@@ -907,12 +684,17 @@
         <button class="btn btn-danger btn-sm" onclick="handleLogout()">چوونەدەرەوە</button>
       </div>
 
-      <div class="stats-grid">
-        <div class="stat-box">
-          <span>دڵی سوور ❤️</span>
-          <strong id="displayHearts">0</strong>
+      <!-- تێکەڵکردنی دڵی سوور و کڕینی دڵی سوور -->
+      <button type="button" class="heart-action-card" onclick="switchHomeTab('wallet')">
+        <div class="label-wrap">
+          <span class="main-label">دڵی سوور ❤️</span>
+          <span class="sub-label">کڕینی دڵی سوور</span>
         </div>
-      </div>
+        <div class="heart-count-badge">
+          <strong id="displayHearts">0</strong>
+          <span>❤️</span>
+        </div>
+      </button>
 
       <div id="mobilePushConsentBox" class="mobile-push-consent-box hidden">
         <div class="mobile-push-consent-row">
@@ -924,17 +706,15 @@
         </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab-btn active" id="tabLevels" onclick="switchHomeTab('levels')">ئاستەکان</button>
-        <button class="tab-btn" id="tabProfile" onclick="switchHomeTab('profile')">پرۆفایل</button>
-        <button class="tab-btn" id="tabSurveys" onclick="switchHomeTab('surveys')">توێژینەوە</button>
-        <button class="tab-btn" id="tabWallet" onclick="switchHomeTab('wallet')">کڕینی دڵ ❤️</button>
-        <button class="tab-btn" id="tabComplaints" onclick="switchHomeTab('complaints')">سکاڵا</button>
+      <!-- سادەکردنەوەی تابەکانی سەرەوە -->
+      <div class="tabs" id="homeMainTabs">
+        <button class="tab-btn active" id="tabLevels" onclick="switchHomeTab('levels')">سەرەکی</button>
+        <button class="tab-btn hidden" id="tabSurveys" onclick="switchHomeTab('surveys')">توێژینەوە</button>
       </div>
 
       <div id="levelsView"></div>
 
-      <!-- بەشی پرۆفایل -->
+      <!-- بەشی پرۆفایل (تەنیا بە کلیک لە وێنەی پرۆفایل دەکرێتەوە) -->
       <div id="profileView" class="hidden">
         <div class="store-box">
           <h4>👤 پرۆفایلی من</h4>
@@ -984,15 +764,16 @@
             <select id="profBirthYear"></select>
           </div>
           <button class="btn btn-primary" id="btnSaveProfile" onclick="saveProfileChanges()">💾 پاشەکەوتکردنی گۆڕانکارییەکان</button>
+          <button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="switchHomeTab('levels')">گەڕانەوە بۆ سەرەکی</button>
         </div>
       </div>
 
       <div id="surveysView" class="hidden"></div>
 
-      <!-- کڕینی ڕاستەوخۆی دڵ و ناردن بۆ هاوڕێ -->
+      <!-- کڕینی سادەکراوی دڵی سوور -->
       <div id="walletView" class="hidden">
         <div class="store-box">
-          <h4>❤️ ١. پاکێجی دڵەکان هەڵبژێرە</h4>
+          <h4>❤️ هەڵبژاردنی پاکێج</h4>
           <div class="heart-packages-grid">
             <button type="button" class="heart-pkg-btn" id="pkg_1" onclick="selectHeartPackage(1, 1000)">
               <strong>١ دڵ ❤️</strong>
@@ -1015,60 +796,33 @@
         </div>
 
         <div class="store-box">
-          <h4>🏦 ٢. بانک و جزدانە ئەلیکترۆنییەکان</h4>
-          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-            پارەی پاکێجەکە بنێرە بۆ یەکێک لەم ژمارە یان بارکۆدانەی خوارەوە:
-          </p>
-          <div id="paymentMethodsContainer" class="payment-methods-grid">
-            <div class="empty-state">بارکردنی بانک و جزدانەکان...</div>
-          </div>
-        </div>
-
-        <div class="store-box">
-          <h4>📤 ٣. ئایدی هەژمار، ژمارەی مۆبایل و سکرینی پسووڵە</h4>
-          <div class="form-group">
-            <label>ئایدی ئەو هەژمارەی دڵەکانی بۆ زیاد بکرێت *</label>
-            <input type="text" id="heartBuyTargetId" placeholder="بۆ نموونە: i0001c0098" />
+          <h4>شێوازی پارەدان</h4>
+          <div class="buy-method-switch">
+            <button type="button" class="buy-method-btn" id="btnMethodWallet" onclick="chooseBuyMethod('wallet')">جزدان</button>
+            <button type="button" class="buy-method-btn" id="btnMethodMobile" onclick="chooseBuyMethod('mobile')">ژمارەی مۆبایل</button>
           </div>
 
-          <div class="form-group">
-            <label>ژمارەی مۆبایل (ئەو ژمارەیەی باڵانس یان حەواڵەکەت پێ ناردووە) *</label>
-            <input type="tel" id="heartBuySenderPhone" maxlength="11" placeholder="07xxxxxxxxx" oninput="formatPhoneInput(this)" />
-          </div>
-
-          <div class="form-group">
-            <label>جزدان یان شێوازی ناردن (بۆ ناردنی باڵانس بە مۆبایل پێویستی بە جزدان و پسوولە نییە)</label>
-            <select id="heartBuyWalletSelect" onchange="onWalletSelectionChange()">
-              <option value="">ناردنی باڵانس بە مۆبایل (بێ پسوولە)</option>
-            </select>
-          </div>
-
-          <div class="form-group hidden" id="heartBuyReceiptGroup">
-            <label>وێنەی سکرینی پسووڵەی پارەناردن (پێویستە بۆ جزدانە دیاریکراوەکان) *</label>
-            <input type="file" id="heartBuyImage" accept="image/*" />
-            <div class="ai-note">
-              🤖 تکایە با وێنەی پسووڵەکە بە ڕوونی دیار بێت بۆ پشکنینی خێرا لەلایەن ئەدمینەوە.
+          <!-- بەشی جزدان -->
+          <div id="walletMethodSection" class="hidden">
+            <div id="paymentMethodsContainer" class="payment-methods-grid">
+              <div class="empty-state">بارکردن...</div>
+            </div>
+            <div class="form-group">
+              <label>بارکردنی پسووڵە *</label>
+              <input type="file" id="heartBuyImage" accept="image/*" />
             </div>
           </div>
 
-          <button class="btn btn-primary" id="btnSubmitHeartBuy" onclick="submitHeartPurchaseRequest()">❤️ ناردنی داواکاریی کڕینی دڵ</button>
-        </div>
+          <!-- بەشی ژمارەی مۆبایل -->
+          <div id="mobileMethodSection" class="hidden">
+            <div class="form-group">
+              <label>ئەو ژمارە مۆبایلەی باڵانسی پێ دەنێریت *</label>
+              <input type="tel" id="heartBuySenderPhone" maxlength="11" placeholder="07xxxxxxxxx" oninput="formatPhoneInput(this)" dir="ltr" style="text-align:left;" />
+            </div>
+          </div>
 
-        <div class="store-box">
-          <h4>🎁 ناردنی دڵ بۆ هاوڕێ بە ئایدی</h4>
-          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-            دەتوانیت لە دڵەکانی خۆت بنێریت بۆ هاوڕێکەت یان هەر بەکارهێنەرێکی تر لە ڕێگەی ئایدییەکەیەوە.
-          </p>
-          <div class="form-group">
-            <label>ئایدی هاوڕێکەت *</label>
-            <input type="text" id="friendIdInput" placeholder="بۆ نموونە: i0001c0098" />
-          </div>
-          <div class="form-group">
-            <label>ژمارەی دڵەکان *</label>
-            <input type="number" id="friendHeartsCount" min="1" max="2" value="1" />
-            <small style="display:block; margin-top:4px; color:var(--muted);">زۆرترین ناردن: ٢ دڵ، و تەنها کاتێک هاوڕێکەت ٢، ١ یان ٠ دڵی هەبێت (کۆی دڵەکانیشی لە ١٠ تێپەڕ نەکات).</small>
-          </div>
-          <button class="btn btn-success" onclick="sendHeartsToFriend()">🎁 ناردنی دڵ بۆ هاوڕێ</button>
+          <button class="btn btn-primary" id="btnSubmitHeartBuy" onclick="submitHeartPurchaseRequest()">❤️ ناردنی داواکاری</button>
+          <button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="switchHomeTab('levels')">گەڕانەوە بۆ سەرەکی</button>
         </div>
       </div>
 
@@ -1076,9 +830,6 @@
       <div id="complaintsView" class="hidden">
         <div class="store-box">
           <h4>📩 ناردنی سکاڵا یان داواکاری</h4>
-          <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 12px;">
-            ناو، ئایدی و زانیارییەکانت بە شێوەی خۆکار لەگەڵ پەیامەکەتدا بۆ ئەدمین دەنێردرێت.
-          </p>
           <div class="form-group">
             <label>ناوەڕۆکی سکاڵا یان داواکارییەکەت</label>
             <textarea id="complaintText" rows="4" placeholder="تکایە داواکاری یان سکاڵاکەت بە ڕوونی بنووسە..."></textarea>
@@ -1092,14 +843,20 @@
             </select>
           </div>
           <button class="btn btn-primary" onclick="submitComplaint()">ناردنی سکاڵا / داواکاری</button>
+          <button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="switchHomeTab('levels')">گەڕانەوە بۆ سەرەکی</button>
         </div>
+      </div>
+
+      <!-- خوارەوەی داشبۆرد: سکاڵا -->
+      <div class="home-footer">
+        <button type="button" class="footer-complaint-btn" onclick="switchHomeTab('complaints')">📩 سکاڵا</button>
       </div>
     </div>
 
     <!-- ٣. شاشەی چاوەڕوانی پێش دەستپێکردنی پرسیارەکان -->
     <div id="preQuizScreen" class="card hidden">
       <div class="pre-quiz-box">
-        <h3 id="preQuizTitle" style="color:var(--accent); font-size:1.25rem;">ئاستی یەکەم</h3>
+        <h3 id="preQuizTitle" style="color:var(--accent); font-size:1.25rem;">ئامادەکاری</h3>
         <p id="preQuizDesc" style="color:var(--muted); font-size:0.92rem; margin-top:6px;">
           ئامادەبە! پرسیارەکان پاش تەواوبوونی ئەم کاتە بە شێوەی خۆکار دەست پێ دەکەن...
         </p>
@@ -1114,7 +871,7 @@
     <!-- ٤. پەڕەی پرسیارەکان -->
     <div id="quizScreen" class="card hidden">
       <div class="quiz-top">
-        <strong id="quizLevelTitle">ئاستی یەکەم</strong>
+        <strong id="quizLevelTitle">ئامادەکاری</strong>
         <span id="quizProgress">پرسیاری ١</span>
       </div>
       <div class="timer-wrapper">
@@ -1184,7 +941,7 @@
     const MAX_BIRTH_YEAR = 2017;
     const MIN_PASSWORD_LEN = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MIN_PASSWORD_LEN) ? APP_CONFIG.MIN_PASSWORD_LEN : 4;
 
-    let currentUserKey = null; // DB key in users/{key} (phone or uid/emailKey)
+    let currentUserKey = null;
     let currentUser = null;
     let selectedAvatarId = "avatar1";
     let levelsCache = {};
@@ -1211,6 +968,9 @@
     let linkCountdownActive = false;
 
     let selectedHeartPkg = null;
+    let selectedBuyMethod = ""; // 'wallet' | 'mobile'
+    let selectedWalletId = "";
+    let selectedWalletName = "";
     let unverifiedFirebaseUser = null;
 
     function initFirebaseAuthClient() {
@@ -1331,7 +1091,7 @@
       return Boolean(lockedOutSessions[key]);
     }
 
-    /* ---------------- گەڕاندنەوەی وشەی نهێنی بە ژمارەی مۆبایل (SMS OTP) یان ئیمەیڵ ---------------- */
+    /* ---------------- گەڕاندنەوەی وشەی نهێنی بە ژمارەی مۆبایل (واتسئاپ) یان ئیمەیڵ ---------------- */
     let pendingResetPhone = "";
 
     function switchResetMethod(method) {
@@ -1378,10 +1138,9 @@
 
       const btn = document.getElementById("btnSendResetOtp");
       btn.disabled = true;
-      btn.textContent = "⏳ پشکنین و ناردنی SMS...";
+      btn.textContent = "⏳ پشکنین و ناردن...";
 
       try {
-        // دڵنیابوونەوە لەوەی ژمارەکە لە داتابەیس هەیە
         let userRecord = await DB.get(`users/${phone}`);
         if (!userRecord) {
           const allUsers = (await DB.get("users")) || {};
@@ -1400,12 +1159,12 @@
         pendingResetPhone = phone;
         document.getElementById("resetPhoneStep1").classList.add("hidden");
         document.getElementById("resetPhoneStep2").classList.remove("hidden");
-        showToast("کۆدی پشتڕاستکردنەوە بە نامە (SMS) نێردرا بۆ مۆبایلەکەت!", "success");
+        showToast("ئەو کۆدەی بۆمان نارد بۆ واتسئاپەکەت لێرە بنووسە", "success");
       } catch (err) {
-        showToast(err.message || "ناردنی کۆدی SMS سەرکەوتوو نەبوو.");
+        showToast(err.message || "ناردنی کۆد سەرکەوتوو نەبوو.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "📲 ناردنی کۆدی SMS";
+        btn.textContent = "ناردنی کۆدی واتسئاپ";
       }
     }
 
@@ -1413,8 +1172,8 @@
       const code = document.getElementById("resetOtpCodeInput").value.trim();
       const newPin = document.getElementById("resetNewPinInput").value.trim();
 
-      if (!pendingResetPhone) return showToast("تکایە سەرەتا داوای کۆدی SMS بکە.");
-      if (!code || code.length < 4) return showToast("تکایە کۆدی SMS بە دروستی بنووسە.");
+      if (!pendingResetPhone) return showToast("تکایە سەرەتا داوای کۆد بکە.");
+      if (!code || code.length < 4) return showToast("تکایە کۆدی واتسئاپ بە دروستی بنووسە.");
       if (!isValidPassword(newPin)) return showToast(`وشەی نهێنی نوێ دەبێت لانی کەم ${MIN_PASSWORD_LEN} پیت یان ژمارە بێت.`);
 
       const btn = document.getElementById("btnConfirmResetOtp");
@@ -1650,8 +1409,6 @@
       }, 1500);
     }
 
-
-
     function getLevelLinkStorageKey(levelKey, startTime, url) {
       return `${currentUserKey || "guest"}_${levelKey}_${startTime || "open"}_${url || ""}`;
     }
@@ -1741,7 +1498,6 @@
       updateMobilePushUi();
       maybeAskNotifPermission();
       await ensureDefaultLevels();
-      updateOnlinePresence();
 
       const savedKey = localStorage.getItem("prsyar_current_user_key") || localStorage.getItem("prsyar_current_phone");
       if (savedKey) {
@@ -1764,21 +1520,6 @@
       } else {
         levelsCache = existing;
       }
-    }
-
-    async function updateOnlinePresence() {
-      try {
-        const guestKey = currentUserKey || ("guest_" + (localStorage.getItem("prsyar_guest_id") || (() => {
-          const g = Math.floor(Math.random() * 100000);
-          localStorage.setItem("prsyar_guest_id", g);
-          return g;
-        })()));
-        await DB.set(`presence/${guestKey}`, Date.now());
-        const allPresence = (await DB.get("presence")) || {};
-        const now = Date.now();
-        const activeCount = Object.values(allPresence).filter(ts => now - ts < 60000).length;
-        document.getElementById("onlineCount").textContent = Math.max(1, activeCount);
-      } catch (e) {}
     }
 
     const NOTIF_MAX_AGE_MS = 4 * 60 * 60 * 1000;
@@ -2136,10 +1877,24 @@
       hideNotifBannerNow();
     }
 
+    async function refreshSurveyTabVisibility() {
+      const tabSurveys = document.getElementById("tabSurveys");
+      const mainTabs = document.getElementById("homeMainTabs");
+      if (!tabSurveys || !mainTabs || !currentUser) return;
+      try {
+        const surveys = (await DB.get("surveys")) || {};
+        const hasVisibleSurvey = Object.values(surveys).some(sv => sv && sv.status !== "closed" && matchesUserFilter(sv));
+        tabSurveys.classList.toggle("hidden", !hasVisibleSurvey);
+        mainTabs.style.gridTemplateColumns = hasVisibleSurvey ? "1fr 1fr" : "1fr";
+      } catch (e) {
+        tabSurveys.classList.add("hidden");
+        mainTabs.style.gridTemplateColumns = "1fr";
+      }
+    }
+
     function startLiveSync() {
       if (pollInterval) clearInterval(pollInterval);
       pollInterval = setInterval(async () => {
-        await updateOnlinePresence();
         await checkNotifications();
         if (!currentUserKey) return;
         try {
@@ -2149,6 +1904,7 @@
             document.getElementById("displayHearts").textContent = Math.min(APP_CONFIG.MAX_HEARTS, freshUser.hearts || 0);
           }
           await checkForcedPromoLinks();
+          await refreshSurveyTabVisibility();
           const freshLevels = await DB.get("levels");
           if (freshLevels) {
             levelsCache = freshLevels;
@@ -2186,7 +1942,7 @@
       if (tab === "register" && typeof wakeUpOtpServer === "function") wakeUpOtpServer();
     }
 
-    /* ---------------- تۆمارکردنی ئەندامی نوێ بە ژمارەی مۆبایل (SMS OTP) و ئیمەیڵی ئارەزوومەندانە ---------------- */
+    /* ---------------- تۆمارکردنی ئەندامی نوێ بە کۆدی واتسئاپ ---------------- */
     let pendingRegistrationData = null;
 
     function cancelRegisterOtpStep() {
@@ -2225,7 +1981,7 @@
 
       const btn = document.getElementById("btnRegisterStart");
       btn.disabled = true;
-      btn.textContent = "⏳ پشکنین و ناردنی کۆدی SMS...";
+      btn.textContent = "⏳ پشکنین و ناردن...";
 
       try {
         const existingByPhone = await DB.get(`users/${phone}`);
@@ -2258,12 +2014,12 @@
         document.getElementById("regOtpPhoneDisplay").textContent = phone;
         document.getElementById("registerFieldsBox").classList.add("hidden");
         document.getElementById("registerOtpBox").classList.remove("hidden");
-        showToast("کۆدی پشتڕاستکردنەوە بە نامە (SMS) نێردرا بۆ ژمارە مۆبایلەکەت!", "success");
+        showToast("ئەو کۆدەی بۆمان نارد بۆ واتسئاپەکەت لێرە بنووسە", "success");
       } catch (err) {
-        showToast("ناردنی کۆدی SMS سەرکەوتوو نەبوو: " + (err.message || err));
+        showToast("ناردنی کۆد سەرکەوتوو نەبوو: " + (err.message || err));
       } finally {
         btn.disabled = false;
-        btn.textContent = "📲 ناردنی کۆدی SMS و تۆمارکردن";
+        btn.textContent = "بەردەوامبوون و تۆمارکردن";
       }
     }
 
@@ -2274,7 +2030,7 @@
       btn.textContent = "⏳ ناردنەوە...";
       try {
         await requestServerOtp(pendingRegistrationData.phone, "register");
-        showToast("کۆدی پشتڕاستکردنەوە دووبارە نێردرایەوە!", "success");
+        showToast("کۆدەکە دووبارە نێردرایەوە بۆ واتسئاپەکەت!", "success");
       } catch (err) {
         showToast(err.message || "ناردنەوە سەرکەوتوو نەبوو.");
       } finally {
@@ -2287,7 +2043,7 @@
       if (!pendingRegistrationData) return showToast("تکایە سەرەتا زانیارییەکانی تۆمارکردن پڕ بکەرەوە.");
       const code = document.getElementById("regOtpCode").value.trim();
       if (!code || code.length < 4) {
-        return showToast("تکایە ئەو کۆدەی بە SMS بۆت هاتووە بنووسە.");
+        return showToast("تکایە کۆدی واتسئاپ بنووسە.");
       }
 
       const btn = document.getElementById("btnVerifyRegisterOtp");
@@ -2306,9 +2062,7 @@
               const cred = await auth.createUserWithEmailAndPassword(reg.email, reg.pin);
               fbUid = cred.user ? cred.user.uid : "";
               await auth.signOut();
-            } catch (fbErr) {
-              // ئەگەر ئیمەیڵەکە پێشتر لە Auth هەبێت یان کێشە هەبێت، هەژماری مۆبایلەکە هەر دروست دەبێت
-            }
+            } catch (fbErr) {}
           }
         }
 
@@ -2334,7 +2088,7 @@
         };
 
         await DB.set(`users/${reg.phone}`, newUser);
-        await DB.addLog("register", `بەکارهێنەرێکی نوێ بە SMS OTP تۆمارکرا (${reg.phone})`, newId, reg.name);
+        await DB.addLog("register", `بەکارهێنەرێکی نوێ تۆمارکرا (${reg.phone})`, newId, reg.name);
 
         pendingRegistrationData = null;
         currentUserKey = reg.phone;
@@ -2347,7 +2101,7 @@
         maybeAskNotifPermission();
         setTimeout(checkForcedPromoLinks, 800);
       } catch (err) {
-        showToast(err.message || "کۆدی دڵنیایی هەڵەیە یان کاتی بەسەرچووە.");
+        showToast(err.message || "کۆدەکە هەڵەیە یان کاتی بەسەرچووە.");
       } finally {
         btn.disabled = false;
         btn.textContent = "✅ پشتڕاستکردنەوەی کۆد و چوونەژوورەوە";
@@ -2366,7 +2120,7 @@
       }
     }
 
-    /* ---------------- چوونەژوورەوەی ئاسایی بە ژمارەی مۆبایل یان ئیمەیڵ و وشەی نهێنی (بێ OTP) ---------------- */
+    /* ---------------- چوونەژوورەوەی ئاسایی ---------------- */
     async function handleLogin() {
       const identifier = document.getElementById("loginIdentifier").value.trim();
       const pin = document.getElementById("loginPin").value.trim();
@@ -2380,14 +2134,12 @@
       document.getElementById("resendVerificationBox").classList.add("hidden");
 
       try {
-        // ئەگەر ئیمەیڵ بوو
         if (identifier.includes("@")) {
           if (!isValidEmail(identifier)) {
             return showToast("تکایە ئیمەیڵێکی دروست بنووسە.");
           }
           const lowerEmail = identifier.toLowerCase();
 
-          // سەرەتا پشکنین لە داتابەیسدا (بۆ هەژمارانەی بە مۆبایل تۆمارکراون و ئیمەیڵی ئارەزوومەندانەیان داناوە)
           const allUsers = (await DB.get("users")) || {};
           let matchedKey = null;
           let matchedUser = null;
@@ -2411,7 +2163,6 @@
             return;
           }
 
-          // ئەگەر لە داتابەیس بەوشەی نهێنی نەدۆزرایەوە، لە ڕێگەی Firebase Auth پشکنین بکە
           const auth = initFirebaseAuthClient();
           if (!auth) {
             return showToast("ئیمەیڵ یان وشەی نهێنی هەڵەیە.");
@@ -2456,7 +2207,6 @@
           return;
         }
 
-        // ئەگەر ژمارەی مۆبایل بوو
         const cleanPhone = identifier.replace(/[^0-9]/g, "");
         if (!isValidIraqiPhone(cleanPhone)) {
           return showToast("ژمارەی مۆبایل یان ئیمەیڵ هەڵەیە! ژمارەی مۆبایل دەبێت بە 07xxxxxxxxx بنووسرێت.");
@@ -2532,6 +2282,7 @@
       document.getElementById("displayHearts").textContent = currentUser.hearts || 0;
       updateHeaderAvatar();
       updateMobilePushUi();
+      await refreshSurveyTabVisibility();
 
       renderLevels();
       switchHomeTab("levels");
@@ -2547,25 +2298,22 @@
       showToast("ئایدییەکەت کۆپی کرا: " + currentUser.id, "success");
     }
 
-    function copyText(txt, label) {
-      navigator.clipboard.writeText(txt);
-      showToast(`${label} کۆپی کرا: ${txt}`, "success");
-    }
-
     async function switchHomeTab(tab) {
       ["levels", "profile", "surveys", "wallet", "complaints"].forEach(t => {
-        const cap = t.charAt(0).toUpperCase() + t.slice(1);
-        document.getElementById("tab" + cap).classList.toggle("active", t === tab);
-        document.getElementById(t + "View").classList.toggle("hidden", t !== tab);
+        const viewEl = document.getElementById(t + "View");
+        if (viewEl) viewEl.classList.toggle("hidden", t !== tab);
       });
+
+      const tabLevels = document.getElementById("tabLevels");
+      const tabSurveys = document.getElementById("tabSurveys");
+      if (tabLevels) tabLevels.classList.toggle("active", tab === "levels");
+      if (tabSurveys) tabSurveys.classList.toggle("active", tab === "surveys");
+
       if (tab === "profile") renderProfile();
       if (tab === "surveys") await renderSurveys();
       if (tab === "wallet") {
+        resetBuyFormState();
         await renderPaymentMethods();
-        const phoneField = document.getElementById("heartBuySenderPhone");
-        if (phoneField && !phoneField.value && currentUser && currentUser.phone) {
-          phoneField.value = currentUser.phone;
-        }
       }
       if (tab === "levels") renderLevels();
     }
@@ -2677,66 +2425,61 @@
       return true;
     }
 
-    function onWalletSelectionChange() {
-      const sel = document.getElementById("heartBuyWalletSelect");
-      const receiptGroup = document.getElementById("heartBuyReceiptGroup");
-      const fileInput = document.getElementById("heartBuyImage");
-      const hasWallet = Boolean(sel && sel.value);
-      if (receiptGroup) {
-        receiptGroup.classList.toggle("hidden", !hasWallet);
-      }
-      if (!hasWallet && fileInput) {
-        fileInput.value = "";
-      }
+    /* ---------------- کڕینی سادەکراوی دڵی سوور ---------------- */
+    function resetBuyFormState() {
+      selectedBuyMethod = "";
+      selectedWalletId = "";
+      selectedWalletName = "";
+      document.getElementById("btnMethodWallet").classList.remove("active");
+      document.getElementById("btnMethodMobile").classList.remove("active");
+      document.getElementById("walletMethodSection").classList.add("hidden");
+      document.getElementById("mobileMethodSection").classList.add("hidden");
+      const phoneField = document.getElementById("heartBuySenderPhone");
+      if (phoneField) phoneField.value = "";
+      const fileField = document.getElementById("heartBuyImage");
+      if (fileField) fileField.value = "";
     }
 
-    function selectWalletMethod(walletId) {
-      const sel = document.getElementById("heartBuyWalletSelect");
-      if (sel) {
-        sel.value = walletId || "";
-        onWalletSelectionChange();
-      }
+    function chooseBuyMethod(method) {
+      selectedBuyMethod = method;
+      document.getElementById("btnMethodWallet").classList.toggle("active", method === "wallet");
+      document.getElementById("btnMethodMobile").classList.toggle("active", method === "mobile");
+      document.getElementById("walletMethodSection").classList.toggle("hidden", method !== "wallet");
+      document.getElementById("mobileMethodSection").classList.toggle("hidden", method !== "mobile");
+    }
+
+    function selectWalletCard(walletId, walletName) {
+      selectedWalletId = walletId;
+      selectedWalletName = walletName || "جزدان";
+      document.querySelectorAll(".payment-card").forEach(el => {
+        el.classList.toggle("selected-wallet", el.dataset.walletId === walletId);
+      });
     }
 
     async function renderPaymentMethods() {
       const container = document.getElementById("paymentMethodsContainer");
-      const selectEl = document.getElementById("heartBuyWalletSelect");
       const methods = (await DB.get("paymentMethods")) || {};
       const activeList = Object.values(methods).filter(m => m.active !== false);
 
-      if (selectEl) {
-        const prevVal = selectEl.value;
-        selectEl.innerHTML = '<option value="">ناردنی باڵانس بە مۆبایل (بێ پسوولە)</option>' +
-          activeList.map(pm => `<option value="${pm.id}">${pm.name}${pm.number ? " (" + pm.number + ")" : ""}</option>`).join("");
-        selectEl.value = activeList.some(m => m.id === prevVal) ? prevVal : "";
-        onWalletSelectionChange();
-      }
-
       container.innerHTML = "";
       if (activeList.length === 0) {
-        container.innerHTML = '<div class="empty-state">لە ئێستادا هیچ بانک یان جزدانێک زیاد نەکراوە.</div>';
+        container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">لە ئێستادا هیچ جزدانێک زیاد نەکراوە.</div>';
         return;
       }
 
-      activeList.forEach(pm => {
+      activeList.forEach((pm, idx) => {
         const div = document.createElement("div");
         div.className = "payment-card";
+        div.dataset.walletId = pm.id;
+        div.onclick = () => selectWalletCard(pm.id, pm.name || "جزدان");
         div.innerHTML = `
-          <div class="payment-card-header">
-            <strong style="color:var(--accent);">🏦 ${pm.name}</strong>
-            ${pm.accountName ? `<span style="font-size:0.78rem; color:var(--muted);">${pm.accountName}</span>` : ""}
-          </div>
-          ${pm.number ? `
-            <div class="payment-number-row">
-              <span>${pm.number}</span>
-              <button class="btn btn-secondary btn-sm" onclick="copyText('${pm.number}', 'ژمارەی ${pm.name}')">📋 کۆپی</button>
-            </div>
-          ` : ""}
-          ${pm.barcodeImage ? `<img src="${pm.barcodeImage}" alt="بارکۆد" class="payment-qr-img" />` : ""}
-          ${pm.note ? `<p style="font-size:0.78rem; color:var(--muted); margin-top:6px;">${pm.note}</p>` : ""}
-          <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px; width:100%;" onclick="selectWalletMethod('${pm.id}')">هەڵبژاردنی ئەم جزدانە (پێویستی بە پسوولە هەیە)</button>
+          <strong style="color:var(--accent); font-size:0.9rem;">جزدان</strong>
+          ${pm.barcodeImage ? `<img src="${pm.barcodeImage}" alt="جزدان" class="payment-qr-img" />` : `<div style="padding:18px 8px; color:var(--muted); font-size:0.84rem;">جزدان</div>`}
         `;
         container.appendChild(div);
+        if (idx === 0 && !selectedWalletId) {
+          selectWalletCard(pm.id, pm.name || "جزدان");
+        }
       });
     }
 
@@ -2748,7 +2491,7 @@
         url,
         actionType: actionType || (platform === "whatsapp" ? "join_whatsapp" : "follow"),
         platform: platform || detectPlatform(url),
-        title: "مەرجی بەشداریکردن لەم ئاستە"
+        title: "مەرجی بەشداریکردن"
       });
     }
 
@@ -2777,10 +2520,17 @@
       const container = document.getElementById("levelsView");
       container.innerHTML = "";
       const keys = ["level1", "level2", "level3"];
+      let visibleCount = 0;
 
       keys.forEach(key => {
         const lv = levelsCache[key] || DEFAULT_LEVELS[key];
         const qCount = Array.isArray(lv.questions) ? lv.questions.length : 0;
+        if (!lv || lv.status === "closed" || qCount === 0) return;
+
+        // ئەگەر ئاستەکە کاتی لە داهاتوودا بێت و هێشتا نەکرابێتەوە، لە دەرەوەی داشبۆرد بێت تا کاتی دێت
+        if (key !== "level3" && lv.status === "scheduled" && !lv.startTime) return;
+
+        visibleCount++;
         const pKey = detectPlatform(lv.requiredLink, lv.requiredLinkPlatform);
         const sStyle = SOCIAL_STYLES[pKey] || SOCIAL_STYLES.other;
         const defaultAction = pKey === "whatsapp" ? ACTION_LABELS.join_whatsapp : ACTION_LABELS.visit;
@@ -2800,10 +2550,7 @@
           const remainingHearts = Math.max(0, LEVEL3_MAX_HEARTS_PER_SESSION - rewardsGiven);
           const isTimeReady = !lv.startTime || Date.now() >= new Date(lv.startTime).getTime();
 
-          if (lv.status === "closed" || qCount === 0) {
-            isLockedCard = true;
-            statusHtml = `<div class="countdown-box" style="border-color: var(--danger); color: var(--accent);">🔒 ئەم بەشە لە ئێستادا داخراوە؛ کاتێک بە پێی خشتە چالاک کرا لە نۆتفیکەیشن یان ڕێکلام ئاگادار دەکرێیتەوە.</div>`;
-          } else if (lv.startTime && !isTimeReady) {
+          if (lv.startTime && !isTimeReady) {
             isLockedCard = true;
             const remSec = Math.max(0, Math.ceil((new Date(lv.startTime).getTime() - Date.now()) / 1000));
             const h = Math.floor(remSec / 3600);
@@ -2840,10 +2587,7 @@
             actionBtnHtml = `<button class="btn btn-success btn-sm" onclick="startLevel3Quiz()">🎮 دەستپێکردن</button>`;
           }
         } else {
-          if (lv.status === "closed" || qCount === 0 || (lv.status === "scheduled" && !lv.startTime)) {
-            isLockedCard = true;
-            statusHtml = `<div class="countdown-box" style="border-color: var(--danger); color: var(--accent);">🔒 ئەم ئاستە لە ئێستادا قفڵکراوە تا کاتی یاری دیاری دەکرێت</div>`;
-          } else if (lv.status === "scheduled" && lv.startTime) {
+          if (lv.status === "scheduled" && lv.startTime) {
             const state = getLevelTimeState(lv.startTime);
             const lockedOut = isSessionLockedOut(key, lv.startTime);
 
@@ -2860,7 +2604,7 @@
               const timeFormatted = `${h > 0 ? h + " کاتژمێر و " : ""}${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
 
               timeBadgeHtml = `<span class="level-time-badge">⏳ ${minsLeft} خولەک ماوە</span>`;
-              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong>${timeFormatted}</strong><br><span style="font-size:0.78rem; color:var(--muted);">٣٠ خولەک پێش یارییەکە مەرجی بەشداربوون دەکرێتەوە</span></div>`;
+              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong>${timeFormatted}</strong></div>`;
               actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵە</button>`;
             } else if (state.phase === "link_window") {
               isLockedCard = true;
@@ -2869,7 +2613,7 @@
               const timeFormatted = `${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
 
               timeBadgeHtml = `<span class="level-time-badge">⏳ ${m + 1} خولەک ماوە</span>`;
-              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong>${timeFormatted}</strong><br><span style="font-size:0.78rem; color:var(--muted);">لە ١ خولەکی کۆتاییدا خۆکار دەچیتە ناو یارییەکە</span></div>`;
+              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong>${timeFormatted}</strong></div>`;
               actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ چاوەڕوانبە</button>`;
 
               if (lv.requiredLink && !linkDone) {
@@ -2883,7 +2627,7 @@
                   </div>
                 `;
               } else if (lv.requiredLink && linkDone) {
-                linkHtml = `<div class="alert alert-success" style="margin-top:8px; margin-bottom:0;">✅ مەرجەکەت جێبەجێ کرد! لە مانەوەی ١ خولەکدا خۆکار دەچیتە ناو ئاستەکە.</div>`;
+                linkHtml = `<div class="alert alert-success" style="margin-top:8px; margin-bottom:0;">✅ مەرجەکەت جێبەجێ کرد!</div>`;
               }
             } else if (state.phase === "lobby_open") {
               timeBadgeHtml = `<span class="level-time-badge" style="color:#4ade80; border-color:#4ade80;">🟢 ${state.remainingSec} چرکە ماوە</span>`;
@@ -2891,7 +2635,7 @@
                 isLockedCard = true;
                 linkHtml = `
                   <div class="link-task-box">
-                    <p style="margin-bottom:8px;">📌 خێرا ئەم لینکە بکەرەوە پێش ئەوەی لە چرکەی ١٥ دەروازەکە قفڵ بێت:</p>
+                    <p style="margin-bottom:8px;">📌 خێرا ئەم لینکە بکەرەوە:</p>
                     <button class="social-btn ${sStyle.cls}" style="padding:9px; font-size:0.86rem;"
                       onclick="clickLevelLink('${key}', '${lv.requiredLink}', '${lv.requiredLinkAction || ""}', '${pKey}', '${lv.startTime}')">
                       ${sStyle.icon} ${aLabel}
@@ -2905,7 +2649,7 @@
             } else if (state.phase === "lobby_locked") {
               isLockedCard = true;
               timeBadgeHtml = `<span class="level-time-badge" style="color:#f87171; border-color:#f87171;">🔒 قفڵکرا (${state.remainingSec}چ)</span>`;
-              statusHtml = `<div class="countdown-box" style="border-color: var(--danger); color: var(--accent);">🔒 چوونەژوورەوە لە چرکەی ١٥ کۆتایی هات! (${state.remainingSec} چرکە ماوە بۆ کردنەوەی پرسیارەکان)</div>`;
+              statusHtml = `<div class="countdown-box" style="border-color: var(--danger); color: var(--accent);">🔒 چوونەژوورەوە قفڵکرا! (${state.remainingSec} چرکە ماوە)</div>`;
               actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵکرا</button>`;
             } else {
               isLockedCard = true;
@@ -2917,7 +2661,7 @@
               isLockedCard = true;
               linkHtml = `
                 <div class="link-task-box">
-                  <p style="margin-bottom:8px;">📌 بۆ بەشداریکردن لەم ئاستە سەردانی ئەم لینکە بکە:</p>
+                  <p style="margin-bottom:8px;">📌 بۆ بەشداریکردن سەردانی ئەم لینکە بکە:</p>
                   <button class="social-btn ${sStyle.cls}" style="padding:9px; font-size:0.86rem;"
                     onclick="clickLevelLink('${key}', '${lv.requiredLink}', '${lv.requiredLinkAction || ""}', '${pKey}', '')">
                     ${sStyle.icon} ${aLabel}
@@ -2934,12 +2678,13 @@
           }
         }
 
+        const cleanTitle = String(lv.title || "یاری").replace(/ئاستی\s+\S+/g, "").trim() || lv.title || "یاری";
         const div = document.createElement("div");
         div.className = `level-card ${isLockedCard ? "locked-card" : ""}`;
         div.innerHTML = `
           <div class="level-top">
             <div>
-              <h4>${isLockedCard ? "🔒 " : "🟢 "}${lv.title} ${timeBadgeHtml}</h4>
+              <h4>${isLockedCard ? "🔒 " : "🟢 "}${cleanTitle} ${timeBadgeHtml}</h4>
               <div class="prize-tag">${lv.prize}</div>
               <p style="font-size:0.82rem; color:var(--muted);">${lv.desc}</p>
             </div>
@@ -2950,6 +2695,10 @@
         `;
         container.appendChild(div);
       });
+
+      if (visibleCount === 0) {
+        container.innerHTML = '<div class="empty-state">لە ئێستادا هیچ یارییەکی چالاک لەسەر داشبۆرد نییە.</div>';
+      }
 
       if (!countdownInterval) {
         countdownInterval = setInterval(() => {
@@ -3028,7 +2777,7 @@
     function enterLevelPreQuiz(levelId) {
       const lv = levelsCache[levelId] || DEFAULT_LEVELS[levelId];
       if (!lv.questions || lv.questions.length === 0) {
-        return showToast("هێشتا پرسیار بۆ ئەم ئاستە دانەنراوە.");
+        return showToast("هێشتا پرسیار بۆ ئەم بەشە دانەنراوە.");
       }
 
       if (lv.status !== "scheduled" || !lv.startTime) {
@@ -3159,7 +2908,7 @@
         currentQuestionIndex >= 2
       );
       document.getElementById("questionText").innerHTML = isHardQ
-        ? `<span style="display:inline-block; background:rgba(212,85,76,0.28); border:1px solid var(--accent); color:#fca5a5; font-size:0.78rem; font-weight:800; padding:2px 8px; border-radius:8px; margin-left:6px;">🔥 پرسیاری قورس</span>${qObj.q}`
+        ? `<span style="display:inline-block; background:rgba(255,77,109,0.22); border:1px solid var(--primary); color:#fecdd3; font-size:0.78rem; font-weight:800; padding:2px 8px; border-radius:8px; margin-left:6px;">🔥 پرسیاری قورس</span>${qObj.q}`
         : qObj.q;
 
       const list = document.getElementById("optionsList");
@@ -3356,7 +3105,7 @@
       document.getElementById("displayHearts").textContent = currentUser.hearts;
 
       await recordParticipation("براوەی ١ دڵ ❤️", correctAnswersCount, LEVEL3_TARGET_CORRECT);
-      await DB.addLog("level3_win", `١ دڵی سووری بردەوە لە ئاستی سێیەم (${correctAnswersCount} وەڵامی ڕاست)`, currentUser.id, currentUser.name);
+      await DB.addLog("level3_win", `١ دڵی سووری بردەوە (${correctAnswersCount} وەڵامی ڕاست)`, currentUser.id, currentUser.name);
 
       showLevel3EndedResult(true, `پیرۆزە! بە وەڵامدانەوەی ${correctAnswersCount} پرسیاری دروست، ١ دڵی سوور ❤️ خرایە سەر هەژمارەکەت. تا خولی داهاتوو ناتوانیت دووبارە بەشدار ببیتەوە.`);
     }
@@ -3446,7 +3195,7 @@
       const surveys = (await DB.get("surveys")) || {};
       const responses = (await DB.get("surveyResponses")) || {};
       const list = Object.values(surveys)
-        .filter(sv => matchesUserFilter(sv))
+        .filter(sv => sv && sv.status !== "closed" && matchesUserFilter(sv))
         .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
       container.innerHTML = "";
@@ -3461,9 +3210,6 @@
         div.className = "survey-card";
         div.innerHTML = `
           <h4 style="color:var(--accent); margin-bottom:6px;">📊 ${sv.title}</h4>
-          <p style="font-size:0.8rem; color:var(--accent); margin-bottom:8px;">
-            ⚠️ تکایە بە وردی و دروستی وەڵام بدەرەوە؛ دوای پێداچوونەوە و تەواوبوونی کاتەکە دڵی سوور ❤️ وەردەگریت.
-          </p>
           <p style="font-size:0.92rem; margin-bottom:10px;">${sv.question}</p>
           ${myVote
             ? `<div class="alert alert-success" style="margin-bottom:0;">✅ بەشداریت کردووە — وەڵامەکەت: <strong>${myVote.answer}</strong></div>`
@@ -3498,7 +3244,7 @@
       if (btn) btn.classList.add("selected");
 
       const info = document.getElementById("selectedPkgInfo");
-      info.textContent = `✅ پاکێجی هەڵبژێردراو: ${hearts} دڵ ❤️ بە بڕی ${price.toLocaleString()} دینار`;
+      info.textContent = `${hearts} دڵ ❤️ — ${price.toLocaleString()} دینار`;
       info.classList.remove("hidden");
     }
 
@@ -3523,69 +3269,48 @@
     }
 
     async function submitHeartPurchaseRequest() {
-      const targetId = document.getElementById("heartBuyTargetId").value.trim().toLowerCase();
-      const senderPhone = document.getElementById("heartBuySenderPhone").value.trim();
-      const walletSelect = document.getElementById("heartBuyWalletSelect");
-      const selectedWalletId = walletSelect ? walletSelect.value : "";
-      const selectedWalletText = walletSelect && walletSelect.selectedIndex >= 0
-        ? walletSelect.options[walletSelect.selectedIndex].text
-        : "";
-      const fileInput = document.getElementById("heartBuyImage");
-
       if (!selectedHeartPkg) {
-        return showToast("تکایە سەرەتا پاکێجێکی دڵەکان هەڵبژێرە (١، ٣، ٥ یان ١٠ دڵ).");
+        return showToast("تکایە سەرەتا پاکێجێک هەڵبژێرە.");
       }
-      if (!targetId) {
-        return showToast("تکایە ئایدییەکە بنووسە!");
+      if (!selectedBuyMethod) {
+        return showToast("تکایە جزدان یان ژمارەی مۆبایل هەڵبژێرە.");
       }
-      if (!/^i\d+c\d+$/.test(targetId)) {
-        return showToast("ئەم ئایدییە هەڵەیە!");
-      }
-      if (!isValidIraqiPhone(senderPhone)) {
-        return showToast("تکایە ژمارەی مۆبایلێکی دروست بنووسە (دەبێت ١١ ژمارە بێت و بە 07 دەست پێ بکات)!");
-      }
-      if (selectedWalletId && (!fileInput.files || !fileInput.files[0])) {
-        return showToast("بۆ جزدانە دیاریکراوەکان، تکایە وێنەی پسووڵەی پارەناردنەکە باربکە!");
+
+      const fileInput = document.getElementById("heartBuyImage");
+      const senderPhone = document.getElementById("heartBuySenderPhone").value.trim();
+
+      if (selectedBuyMethod === "wallet") {
+        if (!fileInput.files || !fileInput.files[0]) {
+          return showToast("تکایە پسووڵەی پارەدان باربکە.");
+        }
+      } else if (selectedBuyMethod === "mobile") {
+        if (!isValidIraqiPhone(senderPhone)) {
+          return showToast("تکایە ژمارەی مۆبایلێکی دروست بنووسە (١١ ژمارە و بە 07 دەست پێ بکات).");
+        }
       }
 
       const btn = document.getElementById("btnSubmitHeartBuy");
       btn.disabled = true;
-      btn.textContent = "⏳ پشکنینی ئایدی و ناردنی داواکاری...";
+      btn.textContent = "⏳ ناردن...";
 
       try {
-        const allUsers = (await DB.get("users")) || {};
-        let targetUser = null;
-        let targetKey = null;
-        for (const k in allUsers) {
-          const u = allUsers[k];
-          if (u && u.id && u.id.toLowerCase() === targetId) {
-            targetUser = u;
-            targetKey = k;
-            break;
-          }
-        }
-
-        if (!targetUser) {
-          return showToast("ئەم ئایدییە هەڵەیە و لە سیستمەکەدا بوونی نییە!");
-        }
-
-        const imageData = (selectedWalletId && fileInput.files && fileInput.files[0])
+        const imageData = (selectedBuyMethod === "wallet" && fileInput.files && fileInput.files[0])
           ? await compressImage(fileInput.files[0])
           : "";
         const reqId = "hreq_" + Date.now();
 
         await DB.set(`heartRequests/${reqId}`, {
           id: reqId,
-          targetUserId: targetUser.id,
-          targetUserName: targetUser.name,
-          targetUserPhone: targetKey,
+          targetUserId: currentUser.id,
+          targetUserName: currentUser.name,
+          targetUserPhone: currentUserKey,
           senderUserId: currentUser.id,
           senderUserName: currentUser.name,
-          senderUserPhone: senderPhone,
-          senderPhone: senderPhone,
+          senderUserPhone: selectedBuyMethod === "mobile" ? senderPhone : (currentUser.phone || ""),
+          senderPhone: selectedBuyMethod === "mobile" ? senderPhone : (currentUser.phone || ""),
           hearts: selectedHeartPkg.hearts,
           amount: selectedHeartPkg.price,
-          paymentMethod: selectedWalletId ? selectedWalletText : "باڵانسی مۆبایل (بێ پسوولە)",
+          paymentMethod: selectedBuyMethod === "wallet" ? (selectedWalletName || "جزدان") : "ژمارەی مۆبایل",
           note: "",
           image: imageData,
           status: "چاوەڕوانە",
@@ -3594,7 +3319,7 @@
 
         await DB.addLog(
           "heart_req",
-          `داواکاری کڕینی ${selectedHeartPkg.hearts} دڵ (${selectedHeartPkg.price.toLocaleString()} دینار) بۆ ئایدی ${targetUser.id} لە ژمارە ${senderPhone} نارد`,
+          `داواکاری کڕینی ${selectedHeartPkg.hearts} دڵ (${selectedHeartPkg.price.toLocaleString()} دینار) بۆ ئەکاونتی ${currentUser.id} نێردرا`,
           currentUser.id,
           currentUser.name
         );
@@ -3602,87 +3327,15 @@
         selectedHeartPkg = null;
         document.querySelectorAll(".heart-pkg-btn").forEach(b => b.classList.remove("selected"));
         document.getElementById("selectedPkgInfo").classList.add("hidden");
-        document.getElementById("heartBuyTargetId").value = "";
-        document.getElementById("heartBuySenderPhone").value = currentUser.phone || "";
-        if (walletSelect) {
-          walletSelect.value = "";
-          onWalletSelectionChange();
-        }
-        if (fileInput) fileInput.value = "";
+        resetBuyFormState();
 
-        showToast(`داواکارییەکەت نێردرا! دوای پشکنینی پسووڵە، دڵەکان دەچنە سەر هەژماری (${targetUser.name}).`, "success");
+        showToast("داواکارییەکەت بە سەرکەوتوویی نێردرا!", "success");
       } catch (e) {
         showToast("کێشەیەک لە ناردنی داواکارییەکە ڕوویدا، تکایە دووبارە هەوڵبدەوە.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "❤️ ناردنی داواکاریی کڕینی دڵ";
+        btn.textContent = "❤️ ناردنی داواکاری";
       }
-    }
-
-    async function sendHeartsToFriend() {
-      const friendId = document.getElementById("friendIdInput").value.trim().toLowerCase();
-      const count = parseInt(document.getElementById("friendHeartsCount").value, 10);
-
-      if (!friendId) return showToast("تکایە ئایدی هاوڕێکەت بنووسە.");
-      if (!/^i\d+c\d+$/.test(friendId)) return showToast("ئەم ئایدییە هەڵەیە!");
-      if (!count || count <= 0) return showToast("تکایە ژمارەیەکی دروست بۆ دڵەکان بنووسە.");
-      if (count > 2) return showToast("ناتوانیت لە ٢ دڵ زیاتر بۆ هاوڕێکەت بنێریت!");
-      if (friendId === currentUser.id.toLowerCase()) return showToast("ناتوانیت دڵ بۆ هەژماری خۆت بنێریت!");
-
-      currentUser = await DB.get(`users/${currentUserKey}`);
-      if ((currentUser.hearts || 0) < count) {
-        return showToast("ژمارەی دڵەکانت بەس نییە بۆ ناردن!");
-      }
-
-      const allUsers = (await DB.get("users")) || {};
-      let friendKey = null;
-      let friendUser = null;
-      for (const k in allUsers) {
-        const u = allUsers[k];
-        if (u && u.id && u.id.toLowerCase() === friendId) {
-          friendKey = k;
-          friendUser = u;
-          break;
-        }
-      }
-
-      if (!friendUser) {
-        return showToast("ئەم ئایدییە هەڵەیە و لە سیستمەکەدا بوونی نییە!");
-      }
-
-      const currentFriendHearts = friendUser.hearts || 0;
-      if (currentFriendHearts > 2) {
-        return showToast("ناتوانیت بۆ ئەم هاوڕێیە دڵ بنێریت چونکە لە ئێستادا لە ٢ دڵ زیاتری هەیە! (تەنها کاتێک ٢، ١ یان ٠ دڵی هەبێت دەکرێت بۆی بنێریت).");
-      }
-
-      const newFriendHearts = currentFriendHearts + count;
-      if (newFriendHearts > APP_CONFIG.MAX_HEARTS) {
-        return showToast("ناتوانیت دڵ بنێریت چونکە کۆی دڵەکانی هاوڕێکەت لە ١٠ دڵ ❤️ زیاتر دەبێت!");
-      }
-
-      currentUser.hearts = Math.min(APP_CONFIG.MAX_HEARTS, Math.max(0, (currentUser.hearts || 0) - count));
-
-      await DB.update(`users/${currentUserKey}`, { hearts: currentUser.hearts });
-      await DB.update(`users/${friendKey}`, { hearts: newFriendHearts });
-
-      const transferId = "tr_" + Date.now();
-      await DB.set(`heartTransfers/${transferId}`, {
-        id: transferId,
-        fromUserId: currentUser.id,
-        fromUserName: currentUser.name,
-        fromUserPhone: currentUser.phone || "",
-        toUserId: friendUser.id,
-        toUserName: friendUser.name,
-        toUserPhone: friendUser.phone || "",
-        hearts: count,
-        timestamp: Date.now()
-      });
-      await DB.addLog("heart_transfer", `${count} دڵی سووری نارد بۆ ${friendUser.name} (${friendUser.id})`, currentUser.id, currentUser.name);
-
-      document.getElementById("displayHearts").textContent = currentUser.hearts;
-      document.getElementById("friendIdInput").value = "";
-      document.getElementById("friendHeartsCount").value = "1";
-      showToast(`بە سەرکەوتوویی ${count} دڵت نارد بۆ ${friendUser.name}! ❤️`, "success");
     }
 
     async function submitComplaint() {

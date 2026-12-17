@@ -25,10 +25,10 @@ const APP_CONFIG = {
   FIREBASE_MESSAGING_CONFIG: null,
 
   // ڕێکخستنی کاتەکان (بە چرکە)
-  LINK_WINDOW_SEC: 1800,   // ٣٠ خولەک (١٨٠٠ چرکە) پێش دەستپێک لینکی ڕێکلام دەبێتە مەرج
-  LOBBY_AUTO_OPEN_SEC: 60, // ١ خولەک (٦٠ چرکە) پێش دەستپێک خۆکار دەچێتە ژووری چاوەڕوانی
-  ENTRY_LOCK_SEC: 15,      // لە ١٥ چرکە بەرەو خوار هەموو شتێک قفڵ دەکرێت
-  PAGE_SIZE: 3             // ژمارەی پیشاندراو لە ئەدمین پێش دوگمەی (بینینی زیاتر)
+  LINK_WINDOW_SEC: 1800,
+  LOBBY_AUTO_OPEN_SEC: 60,
+  ENTRY_LOCK_SEC: 15,
+  PAGE_SIZE: 3
 };
 
 const DB = {
@@ -67,6 +67,52 @@ const DB = {
       }
       return curr === undefined ? null : curr;
     }
+  },
+
+  async queryUsersByField(fieldName, value) {
+    if (!value) return null;
+    if (this.isOnline()) {
+      try {
+        const orderBy = encodeURIComponent(`"${fieldName}"`);
+        const equalTo = encodeURIComponent(`"${value}"`);
+        const url = `${this.baseUrl()}/users.json?orderBy=${orderBy}&equalTo=${equalTo}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            const entries = Object.entries(data);
+            if (entries.length > 0) {
+              return { key: entries[0][0], user: entries[0][1] };
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    const allUsers = (await this.get("users")) || {};
+    for (const [k, u] of Object.entries(allUsers)) {
+      if (u && String(u[fieldName] || "").toLowerCase() === String(value).toLowerCase()) {
+        return { key: k, user: u };
+      }
+    }
+    return null;
+  },
+
+  async findUserById(userId) {
+    const cleanId = String(userId || "").trim().toLowerCase();
+    return await this.queryUsersByField("id", cleanId);
+  },
+
+  async findUserByPhone(phone) {
+    const cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
+    if (!cleanPhone) return null;
+    const direct = await this.get(`users/${cleanPhone}`);
+    if (direct) return { key: cleanPhone, user: direct };
+    return await this.queryUsersByField("phone", cleanPhone);
+  },
+
+  async findUserByEmail(email) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    return await this.queryUsersByField("email", cleanEmail);
   },
 
   async set(path, data) {

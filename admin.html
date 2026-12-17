@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>پانێڵی ئەدمین - خەڵات</title>
-  <link rel="icon" type="image/png" href="./app-icon-192.png" />
-  <script src="config.js?v=10"></script>
+  <title>پانێڵی بەڕێوەبەر - خەڵات</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23D4554C'/%3E%3Ctext x='96' y='125' font-size='96' text-anchor='middle' fill='white'%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E" />
+  <script src="config.js?v=12"></script>
+  <script src="script.js?v=12"></script>
   <style>
     :root {
       --bg: #262527;
@@ -634,12 +635,17 @@
       users: APP_CONFIG.PAGE_SIZE
     };
 
+    function loadMoreSection(key) {
+      visibleCounts[key] += APP_CONFIG.PAGE_SIZE;
+      refreshAllAdminData();
+    }
+
     function showToast(message, type = "error") {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
       const icon = type === "success" ? "✅" : type === "info" ? "🔔" : "⚠️";
       toast.className = `toast-item toast-${type}`;
-      toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+      toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
       container.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = "0";
@@ -664,7 +670,7 @@
 
     function buildCityCheckboxes(containerId) {
       const wrap = document.getElementById(containerId);
-      wrap.innerHTML = CITIES.map(c => `<label><input type="checkbox" value="${c}" ${c === "هەموویان" ? "checked" : ""} /> ${c}</label>`).join("");
+      wrap.innerHTML = CITIES.map(c => `<label><input type="checkbox" value="${escapeHtml(c)}" ${c === "هەموویان" ? "checked" : ""} /> ${escapeHtml(c)}</label>`).join("");
     }
     function getCheckedCities(containerId) {
       return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value);
@@ -724,14 +730,15 @@
         document.getElementById("tab" + t).classList.toggle("hidden", t.toLowerCase() !== tabName.toLowerCase());
       });
       if (tabName === "payments") renderPaymentMethodsAdmin();
+      if (tabName === "levels") updateLevel3SessionBox();
     }
 
-    function renderLoadMoreButton(wrapId, key, totalItems, onMoreClick) {
+    function renderLoadMoreButton(wrapId, key, totalItems) {
       const wrap = document.getElementById(wrapId);
       if (!wrap) return;
       if (totalItems > visibleCounts[key]) {
         const remaining = totalItems - visibleCounts[key];
-        wrap.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="${onMoreClick}()">🔽 بینینی زیاتر (${remaining} دانەی تر ماوە)</button>`;
+        wrap.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="loadMoreSection('${key}')">🔽 بینینی زیاتر (${remaining} دانەی تر ماوە)</button>`;
       } else {
         wrap.innerHTML = "";
       }
@@ -749,11 +756,11 @@
 
         const users = Object.values(usersObj || {});
         const parts = Object.values(partsObj || {});
-        const heartReqs = Object.values(heartReqsObj || {}).sort((a, b) => b.timestamp - a.timestamp);
-        const heartTransfers = Object.values(heartTransfersObj || {}).sort((a, b) => b.timestamp - a.timestamp);
-        const logs = Object.values(logsObj || {}).sort((a, b) => b.timestamp - a.timestamp);
-        const promos = Object.values(promoObj || {}).sort((a, b) => b.timestamp - a.timestamp);
-        const complaints = Object.values(complaintsObj || {}).sort((a, b) => b.timestamp - a.timestamp);
+        const heartReqs = Object.values(heartReqsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        const heartTransfers = Object.values(heartTransfersObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        const logs = Object.values(logsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        const promos = Object.values(promoObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        const complaints = Object.values(complaintsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
         const now = Date.now();
         const onlineUsers = Object.values(presenceObj || {}).filter(ts => now - ts < 60000).length;
@@ -865,18 +872,15 @@
         const actText = ACTION_NAMES_KU[lk.actionType] || "سەردان";
         tb.innerHTML += `
           <tr>
-            <td><strong>${lk.platform || "لینک"}</strong><br><small style="color:var(--accent);">${actText}</small></td>
-            <td>${lk.title}<br><small style="color:var(--muted);">${lk.url}</small></td>
+            <td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(actText)}</small></td>
+            <td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td>
             <td>${lk.viewsCount || 0}${lk.maxViews ? " / " + lk.maxViews : ""}</td>
             <td>${rem}</td>
-            <td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${lk.id}')">سڕینەوە</button></td>
+            <td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${escapeHtml(lk.id)}')">سڕینەوە</button></td>
           </tr>
         `;
       });
-      renderLoadMoreButton("promoLinksMoreWrap", "promo", promos.length, () => {
-        visibleCounts.promo += APP_CONFIG.PAGE_SIZE;
-        refreshAllAdminData();
-      });
+      renderLoadMoreButton("promoLinksMoreWrap", "promo", promos.length);
     }
 
     async function deletePromoLink(id) {
@@ -897,16 +901,13 @@
         tb.innerHTML += `
           <tr>
             <td>${formatKurdishDate(l.timestamp)}</td>
-            <td>${l.userName || "-"}</td>
-            <td><code>${l.userId || "-"}</code></td>
-            <td>${l.message}</td>
+            <td>${escapeHtml(l.userName || "-")}</td>
+            <td><code>${escapeHtml(l.userId || "-")}</code></td>
+            <td>${escapeHtml(l.message)}</td>
           </tr>
         `;
       });
-      renderLoadMoreButton("logsMoreWrap", "logs", logs.length, () => {
-        visibleCounts.logs += APP_CONFIG.PAGE_SIZE;
-        refreshAllAdminData();
-      });
+      renderLoadMoreButton("logsMoreWrap", "logs", logs.length);
     }
 
     function populateLevelSelect() {
@@ -950,8 +951,12 @@
         sessionRewards: updatedRewards,
         updatedAt: Date.now()
       });
-      levelsData.level3.sessionId = newSessionId;
-      levelsData.level3.sessionRewards = updatedRewards;
+      levelsData.level3 = {
+        ...lv,
+        sessionId: newSessionId,
+        sessionRewards: updatedRewards,
+        updatedAt: Date.now()
+      };
       updateLevel3SessionBox();
       showToast("خولی نوێی ١٠ دڵی ئاستی سێیەم چالاک کرا! بەکارهێنەران دەتوانن بەشدار ببنەوە.", "success");
     }
@@ -1067,7 +1072,7 @@
         }
       }
 
-      const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = trimmed.split(/\r\n|\r|\n/).map(l => l.trim()).filter(Boolean);
       const items = [];
       for (let i = 0; i < lines.length; i++) {
         const parts = lines[i].split("|").map(p => p.trim());
@@ -1137,9 +1142,9 @@
         <div class="question-item">
           <div>
             <strong>${idx + 1}. ${escapeHtml(item.q)}</strong><br>
-            <small style="color:var(--muted);">هەڵبژاردەی ڕاست: ${escapeHtml(item.options[item.correct])} | کات: ${item.time} چرکە</small>
+            <small style="color:var(--muted);">هەڵبژاردەی ڕاست: ${escapeHtml(item.options[item.correct])} | کات: ${escapeHtml(item.time)} چرکە</small>
           </div>
-          <button class="btn btn-danger btn-sm" onclick="deleteQuestionFromLevel('${levelKey}', ${idx})">سڕینەوە</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteQuestionFromLevel('${escapeHtml(levelKey)}', ${idx})">سڕینەوە</button>
         </div>
       `).join("");
     }
@@ -1188,15 +1193,15 @@
         const counts = {};
         sv.options.forEach(o => counts[o] = 0);
         votes.forEach(v => { counts[v.answer] = (counts[v.answer] || 0) + 1; });
-        const statsHtml = sv.options.map(o => `<li>${o}: <strong>${counts[o] || 0}</strong> دەنگ</li>`).join("");
-        const votersHtml = votes.map(v => `<small>• ${v.userName} (${v.userId}) — ${v.city || "-"}: <strong>${v.answer}</strong></small>`).join("<br>");
+        const statsHtml = sv.options.map(o => `<li>${escapeHtml(o)}: <strong>${counts[o] || 0}</strong> دەنگ</li>`).join("");
+        const votersHtml = votes.map(v => `<small>• ${escapeHtml(v.userName)} (${escapeHtml(v.userId)}) — ${escapeHtml(v.city || "-")}: <strong>${escapeHtml(v.answer)}</strong></small>`).join("<br>");
         return `
           <div class="question-item" style="display:block; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>📊 ${sv.title}</strong>
-              <button class="btn btn-danger btn-sm" onclick="deleteSurvey('${sv.id}')">سڕینەوە</button>
+              <strong>📊 ${escapeHtml(sv.title)}</strong>
+              <button class="btn btn-danger btn-sm" onclick="deleteSurvey('${escapeHtml(sv.id)}')">سڕینەوە</button>
             </div>
-            <p style="margin:6px 0; color:var(--muted);">${sv.question}</p>
+            <p style="margin:6px 0; color:var(--muted);">${escapeHtml(sv.question)}</p>
             <ul style="padding-right:18px; margin-bottom:8px;">${statsHtml}</ul>
             <div>${votersHtml || "<small style='color:var(--muted);'>هێشتا کەس دەنگی نەداوە</small>"}</div>
           </div>
@@ -1220,29 +1225,27 @@
       }
       reqs.slice(0, visibleCounts.heartReqs).forEach(r => {
         const badgeCls = r.status === "پەسەندکرا" ? "badge-open" : r.status === "ڕەتکرایەوە" ? "badge-closed" : "badge-pending";
-        const targetDisp = `${r.targetUserName || "-"} (<code>${r.targetUserId || "-"}</code>)`;
-        const pkgDisp = `${r.hearts || 1} دڵ ❤️<br><small style="color:var(--muted);">${(r.amount || 0).toLocaleString()} دینار</small>`;
+        const targetDisp = `${escapeHtml(r.targetUserName || "-")} (<code>${escapeHtml(r.targetUserId || "-")}</code>)`;
+        const pkgDisp = `${r.hearts || 1} دڵ ❤️<br><small style="color:var(--muted);">${Number(r.amount || 0).toLocaleString()} دینار</small>`;
+        const safeCap = escapeHtml(`پسووڵەی ${r.senderUserName || r.userName || ""} بۆ ${r.targetUserId || ""}`);
         tb.innerHTML += `
           <tr>
             <td>${formatKurdishDate(r.timestamp)}</td>
-            <td>${r.senderUserName || r.userName || "-"}<br><code>${r.senderUserId || r.userId || "-"}</code></td>
+            <td>${escapeHtml(r.senderUserName || r.userName || "-")}<br><code>${escapeHtml(r.senderUserId || r.userId || "-")}</code></td>
             <td>${targetDisp}</td>
             <td>${pkgDisp}</td>
-            <td>${r.image ? `<img src="${r.image}" class="receipt-thumb" onclick="openImageModal('${r.image}', 'پسووڵەی ${r.senderUserName || r.userName} بۆ ${r.targetUserId}')" />` : "-"}</td>
-            <td><span class="badge ${badgeCls}">${r.status}</span></td>
+            <td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" onclick="openImageModal(this.src, '${safeCap}')" />` : "-"}</td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td>
             <td>
               ${r.status === "چاوەڕوانە" ? `
-                <button class="btn btn-success btn-sm" onclick="approveHeartReq('${r.id}')">پەسەندکردن</button>
-                <button class="btn btn-danger btn-sm" onclick="rejectHeartReq('${r.id}')">ڕەتکردنەوە</button>
+                <button class="btn btn-success btn-sm" onclick="approveHeartReq('${escapeHtml(r.id)}')">پەسەندکردن</button>
+                <button class="btn btn-danger btn-sm" onclick="rejectHeartReq('${escapeHtml(r.id)}')">ڕەتکردنەوە</button>
               ` : "-"}
             </td>
           </tr>
         `;
       });
-      renderLoadMoreButton("heartReqsMoreWrap", "heartReqs", reqs.length, () => {
-        visibleCounts.heartReqs += APP_CONFIG.PAGE_SIZE;
-        refreshAllAdminData();
-      });
+      renderLoadMoreButton("heartReqsMoreWrap", "heartReqs", reqs.length);
     }
 
     function renderHeartTransfers(transfers) {
@@ -1258,16 +1261,13 @@
         tb.innerHTML += `
           <tr>
             <td>${formatKurdishDate(t.timestamp)}</td>
-            <td>${t.fromUserName || "-"} (<code>${t.fromUserId || "-"}</code>)</td>
-            <td>${t.toUserName || "-"} (<code>${t.toUserId || "-"}</code>)</td>
+            <td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td>
+            <td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td>
             <td><strong>${t.hearts || 0} ❤️</strong></td>
           </tr>
         `;
       });
-      renderLoadMoreButton("heartTransfersMoreWrap", "heartTransfers", transfers.length, () => {
-        visibleCounts.heartTransfers += APP_CONFIG.PAGE_SIZE;
-        refreshAllAdminData();
-      });
+      renderLoadMoreButton("heartTransfersMoreWrap", "heartTransfers", transfers.length);
     }
 
     async function approveHeartReq(reqId) {
@@ -1362,7 +1362,7 @@
     async function renderPaymentMethodsAdmin() {
       const tb = document.getElementById("paymentMethodsTable");
       const methods = (await DB.get("paymentMethods")) || {};
-      const list = Object.values(methods).sort((a, b) => b.timestamp - a.timestamp);
+      const list = Object.values(methods).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
       tb.innerHTML = "";
       if (list.length === 0) {
@@ -1373,11 +1373,11 @@
       list.forEach(pm => {
         tb.innerHTML += `
           <tr>
-            <td><strong>${pm.name}</strong><br><small style="color:var(--muted);">${pm.accountName || ""}</small></td>
-            <td><code>${pm.number || "-"}</code></td>
-            <td>${pm.barcodeImage ? `<img src="${pm.barcodeImage}" class="barcode-thumb" onclick="openImageModal('${pm.barcodeImage}', '${pm.name}')" />` : "-"}</td>
-            <td>${pm.note || "-"}</td>
-            <td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${pm.id}')">سڕینەوە</button></td>
+            <td><strong>${escapeHtml(pm.name)}</strong><br><small style="color:var(--muted);">${escapeHtml(pm.accountName || "")}</small></td>
+            <td><code>${escapeHtml(pm.number || "-")}</code></td>
+            <td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" onclick="openImageModal(this.src, '${escapeHtml(pm.name)}')" />` : "-"}</td>
+            <td>${escapeHtml(pm.note || "-")}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td>
           </tr>
         `;
       });
@@ -1402,21 +1402,18 @@
         tb.innerHTML += `
           <tr>
             <td>${formatKurdishDate(c.timestamp)}</td>
-            <td>${c.userName}<br><code>${c.userId}</code></td>
-            <td><code>${c.userPhone}</code></td>
-            <td><strong>${c.contactMethod || "واتسئاپ"}</strong></td>
-            <td style="max-width:260px; white-space:normal; line-height:1.5;">${c.message}</td>
-            <td><span class="badge ${isDone ? "badge-open" : "badge-pending"}">${c.status || "نوێ"}</span></td>
+            <td>${escapeHtml(c.userName)}<br><code>${escapeHtml(c.userId)}</code></td>
+            <td><code>${escapeHtml(c.userPhone)}</code></td>
+            <td><strong>${escapeHtml(c.contactMethod || "واتسئاپ")}</strong></td>
+            <td style="max-width:260px; white-space:normal; line-height:1.5;">${escapeHtml(c.message)}</td>
+            <td><span class="badge ${isDone ? "badge-open" : "badge-pending"}">${escapeHtml(c.status || "نوێ")}</span></td>
             <td>
-              ${!isDone ? `<button class="btn btn-success btn-sm" onclick="markComplaintSeen('${c.id}')">بینراوە</button>` : "-"}
+              ${!isDone ? `<button class="btn btn-success btn-sm" onclick="markComplaintSeen('${escapeHtml(c.id)}')">بینراوە</button>` : "-"}
             </td>
           </tr>
         `;
       });
-      renderLoadMoreButton("complaintsMoreWrap", "complaints", complaints.length, () => {
-        visibleCounts.complaints += APP_CONFIG.PAGE_SIZE;
-        refreshAllAdminData();
-      });
+      renderLoadMoreButton("complaintsMoreWrap", "complaints", complaints.length);
     }
 
     async function markComplaintSeen(id) {
@@ -1436,25 +1433,22 @@
       users.slice(0, visibleCounts.users).forEach(u => {
         const plats = Array.isArray(u.platforms) ? u.platforms.join("، ") : "-";
         const topics = Array.isArray(u.topics) ? u.topics.join("، ") : "-";
-        const extraInfo = `${u.city || "-"} | ${u.education || "-"} | ${u.birthYear || "-"}<br><small style="color:var(--muted);">پلاتفۆرم: ${plats} | بابەت: ${topics} | سەر هێڵ: ${u.onlineHours || "-"}</small>`;
+        const extraInfo = `${escapeHtml(u.city || "-")} | ${escapeHtml(u.education || "-")} | ${escapeHtml(u.birthYear || "-")}<br><small style="color:var(--muted);">پلاتفۆرم: ${escapeHtml(plats)} | بابەت: ${escapeHtml(topics)} | سەر هێڵ: ${escapeHtml(u.onlineHours || "-")}</small>`;
         tb.innerHTML += `
           <tr>
-            <td><code>${u.id}</code></td>
-            <td><strong>${u.name}</strong>${u.email ? `<br><small style="color:var(--accent);">${u.email}</small>` : ""}</td>
-            <td><code>${u.phone}</code></td>
+            <td><code>${escapeHtml(u.id)}</code></td>
+            <td><strong>${escapeHtml(u.name)}</strong>${u.email ? `<br><small style="color:var(--accent);">${escapeHtml(u.email)}</small>` : ""}</td>
+            <td><code>${escapeHtml(u.phone)}</code></td>
             <td style="max-width:260px; white-space:normal; line-height:1.45;">${extraInfo}</td>
             <td><strong>${Math.min(APP_CONFIG.MAX_HEARTS, u.hearts || 0)} ❤️</strong></td>
             <td>
-              <button class="btn btn-success btn-sm" onclick="adjustUserHearts('${u.phone}', 1)">+1 ❤️</button>
-              <button class="btn btn-danger btn-sm" onclick="adjustUserHearts('${u.phone}', -1)">-1 ❤️</button>
+              <button class="btn btn-success btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', 1)">+1 ❤️</button>
+              <button class="btn btn-danger btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', -1)">-1 ❤️</button>
             </td>
           </tr>
         `;
       });
-      renderLoadMoreButton("usersMoreWrap", "users", users.length, () => {
-        visibleCounts.users += APP_CONFIG.PAGE_SIZE;
-        refreshAllAdminData();
-      });
+      renderLoadMoreButton("usersMoreWrap", "users", users.length);
     }
 
     async function adjustUserHearts(phone, delta) {
