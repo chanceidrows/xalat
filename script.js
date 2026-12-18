@@ -1,5 +1,5 @@
 (() => {
-  const U = window.PUSH_SERVER_URL || "https://push-server-6jbz.onrender.com";
+  const U = (window.PUSH_SERVER_URL || "https://push-server-6jbz.onrender.com").replace(/\/+$/, "");
   const S = window.SMS_WEBHOOK_SECRET || "XALAT_SMS_WEBHOOK_SECRET";
   const D = (v) => String(v || "").replace(/[^0-9]/g, "");
 
@@ -14,25 +14,46 @@
 
   const E = (p) => {
     const n = N(p);
-    return n ? `+964${n}` : "";
+    return n.length === 10 && n.startsWith("7") ? `+964${n}` : "";
   };
 
-  async function P(path, body) {
-    const r = await fetch(`${U}${path}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-webhook-secret": S
-      },
-      body: JSON.stringify(body || {})
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.success === false) {
-      const e = new Error(j.message || `Request failed (${r.status})`);
-      e.data = j;
-      throw e;
+  async function P(path, body, timeoutMs = 25000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const r = await fetch(`${U}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-webhook-secret": S
+        },
+        body: JSON.stringify(body || {}),
+        signal: controller.signal
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.success === false) {
+        const e = new Error(j.message || `Request failed (${r.status})`);
+        e.data = j;
+        e.status = r.status;
+        throw e;
+      }
+      return j;
+    } catch (err) {
+      if (err.name === "AbortError") {
+        throw new Error("پەیوەندی بە سێرڤەرەوە درێژەی کێشا، تکایە دووبارە هەوڵبدەوە.");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
     }
-    return j;
+  }
+
+  function ensureValidPhone(p) {
+    const n = N(p);
+    if (!n || n.length !== 10 || !n.startsWith("7")) {
+      throw new Error("تکایە ژمارەی مۆبایلێکی دروست بنووسە (١١ ژمارە و بە 07 دەست پێ بکات).");
+    }
+    return n;
   }
 
   window.XalatClient = {
@@ -40,12 +61,26 @@
     normalizeIraqPhone: N,
     toE164Iraq: E,
     sendOtp: (p, purpose = "register") => {
-      const n = N(p);
-      return P("/api/send-otp", { phone: `0${n}`, e164Phone: E(n), purpose, channel: "whatsapp" });
+      const n = ensureValidPhone(p);
+      return P("/api/send-otp", {
+        phone: `0${n}`,
+        e164Phone: E(n),
+        purpose,
+        channel: "whatsapp"
+      });
     },
-    verifyOtp: (p, code) => {
-      const n = N(p);
-      return P("/api/verify-otp", { phone: `0${n}`, e164Phone: E(n), code: String(code || "").trim() });
+    verifyOtp: (p, code, purpose = "register") => {
+      const n = ensureValidPhone(p);
+      const cleanCode = String(code || "").replace(/[^0-9]/g, "").trim();
+      if (!cleanCode || cleanCode.length < 4) {
+        return Promise.reject(new Error("تکایە کۆدی دڵنیایی بە دروستی بنووسە."));
+      }
+      return P("/api/verify-otp", {
+        phone: `0${n}`,
+        e164Phone: E(n),
+        code: cleanCode,
+        purpose
+      });
     },
     submitHeartBalanceRequest: ({
       reqId,
@@ -60,13 +95,13 @@
     }) =>
       P("/api/heart-balance-request", {
         reqId: reqId || `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        userId,
-        userName,
+        userId: String(userId || ""),
+        userName: String(userName || ""),
         accountPhone: N(accountPhone),
         senderPhone: N(senderPhone),
         receiverPhone: N(receiverPhone),
-        hearts: +hearts || 0,
-        amount: +amount || 0,
+        hearts: Number(hearts) || 0,
+        amount: Number(amount) || 0,
         paymentMethod,
         timestamp: Date.now()
       })
