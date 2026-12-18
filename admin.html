@@ -98,7 +98,7 @@
     .badge-fcm { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
 
     .receipt-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
-    .barcode-thumb { width: 90px; height: 90px; object-fit: contain; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+    .barcode-thumb { width: 90px; height: 90px; object-fit: contain; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
     .filter-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     .cities-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .cities-checks label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; color: var(--text); cursor: pointer; }
@@ -148,7 +148,7 @@
     <h2>🔐 پانێڵی بەڕێوەبەر (Admin)</h2>
     <div class="form-group">
       <label>کۆدی نهێنی ئەدمین</label>
-      <input type="password" id="adminPinInput" placeholder="••••••••" autocomplete="off" />
+      <input type="password" id="adminPinInput" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter') adminLogin()" />
     </div>
     <button class="btn btn-primary" style="width:100%;" onclick="adminLogin()">چوونەژوورەوە</button>
   </div>
@@ -655,12 +655,12 @@
     let cachedFcmTokens = [];
     let adminSyncTimer = null;
     let visibleCounts = {
-      promo: APP_CONFIG.PAGE_SIZE,
-      logs: APP_CONFIG.PAGE_SIZE,
-      heartReqs: APP_CONFIG.PAGE_SIZE,
-      heartTransfers: APP_CONFIG.PAGE_SIZE,
-      complaints: APP_CONFIG.PAGE_SIZE,
-      users: APP_CONFIG.PAGE_SIZE
+      promo: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
+      logs: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
+      heartReqs: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
+      heartTransfers: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
+      complaints: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
+      users: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20
     };
 
     function getFcmServerEndpoint() {
@@ -700,7 +700,8 @@
     }
 
     function loadMoreSection(key) {
-      visibleCounts[key] += APP_CONFIG.PAGE_SIZE;
+      const step = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20;
+      visibleCounts[key] += step;
       refreshAllAdminData();
     }
 
@@ -742,7 +743,9 @@
 
     function adminLogin() {
       const pin = document.getElementById("adminPinInput").value.trim();
-      if (pin !== APP_CONFIG.ADMIN_PIN) return showToast("کۆدی نهێنی ئەدمین هەڵەیە!");
+      if (typeof APP_CONFIG === "undefined" || pin !== APP_CONFIG.ADMIN_PIN) {
+        return showToast("کۆدی نهێنی ئەدمین هەڵەیە!");
+      }
       sessionStorage.setItem("prsyar_admin_auth", "1");
       document.getElementById("adminLoginScreen").classList.add("hidden");
       document.getElementById("adminDashboard").classList.remove("hidden");
@@ -760,6 +763,9 @@
     }
 
     async function initAdmin() {
+      if (typeof DB === "undefined") {
+        return showToast("پەیوەندی بە config.js / script.js نەبەسترا.");
+      }
       buildCityCheckboxes("promoCitiesWrap");
       buildCityCheckboxes("surveyCitiesWrap");
       const fcmInput = document.getElementById("fcmServerUrl");
@@ -812,6 +818,7 @@
     }
 
     async function refreshAllAdminData() {
+      if (typeof DB === "undefined") return;
       try {
         const [usersObj, partsObj, heartReqsObj, heartTransfersObj, logsObj, promoObj, surveysObj, responsesObj, complaintsObj, presenceObj, freshLevels, fcmTokensObj] = await Promise.all([
           DB.get("users"), DB.get("participations"), DB.get("heartRequests"), DB.get("heartTransfers"), DB.get("logs"),
@@ -975,16 +982,15 @@
 
     function renderPromoLinks(promos) {
       const tb = document.getElementById("promoLinksTable");
-      tb.innerHTML = "";
       if (promos.length === 0) {
         tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ لینکێک زیاد نەکراوە</td></tr>';
         document.getElementById("promoLinksMoreWrap").innerHTML = "";
         return;
       }
-      promos.slice(0, visibleCounts.promo).forEach(lk => {
+      tb.innerHTML = promos.slice(0, visibleCounts.promo).map(lk => {
         const rem = lk.maxViews ? Math.max(0, lk.maxViews - (lk.viewsCount || 0)) : "بێ سنوور";
         const actText = ACTION_NAMES_KU[lk.actionType] || "سەردان";
-        tb.innerHTML += `
+        return `
           <tr>
             <td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(actText)}</small></td>
             <td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td>
@@ -993,7 +999,7 @@
             <td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${escapeHtml(lk.id)}')">سڕینەوە</button></td>
           </tr>
         `;
-      });
+      }).join("");
       renderLoadMoreButton("promoLinksMoreWrap", "promo", promos.length);
     }
 
@@ -1005,22 +1011,19 @@
 
     function renderLogs(logs) {
       const tb = document.getElementById("logsTable");
-      tb.innerHTML = "";
       if (logs.length === 0) {
         tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ چالاکییەک تۆمار نەکراوە</td></tr>';
         document.getElementById("logsMoreWrap").innerHTML = "";
         return;
       }
-      logs.slice(0, visibleCounts.logs).forEach(l => {
-        tb.innerHTML += `
-          <tr>
-            <td>${formatKurdishDate(l.timestamp)}</td>
-            <td>${escapeHtml(l.userName || "-")}</td>
-            <td><code>${escapeHtml(l.userId || "-")}</code></td>
-            <td>${escapeHtml(l.message)}</td>
-          </tr>
-        `;
-      });
+      tb.innerHTML = logs.slice(0, visibleCounts.logs).map(l => `
+        <tr>
+          <td>${formatKurdishDate(l.timestamp)}</td>
+          <td>${escapeHtml(l.userName || "-")}</td>
+          <td><code>${escapeHtml(l.userId || "-")}</code></td>
+          <td>${escapeHtml(l.message)}</td>
+        </tr>
+      `).join("");
       renderLoadMoreButton("logsMoreWrap", "logs", logs.length);
     }
 
@@ -1331,24 +1334,23 @@
 
     function renderHeartRequests(reqs) {
       const tb = document.getElementById("heartReqsTable");
-      tb.innerHTML = "";
       if (reqs.length === 0) {
         tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ داواکارییەکی کڕینی دڵ نییە</td></tr>';
         document.getElementById("heartReqsMoreWrap").innerHTML = "";
         return;
       }
-      reqs.slice(0, visibleCounts.heartReqs).forEach(r => {
+      tb.innerHTML = reqs.slice(0, visibleCounts.heartReqs).map(r => {
         const badgeCls = r.status === "پەسەندکرا" ? "badge-open" : r.status === "ڕەتکرایەوە" ? "badge-closed" : "badge-pending";
         const targetDisp = `${escapeHtml(r.targetUserName || "-")} (<code>${escapeHtml(r.targetUserId || "-")}</code>)`;
         const pkgDisp = `${r.hearts || 1} دڵ ❤️<br><small style="color:var(--muted);">${Number(r.amount || 0).toLocaleString()} دینار</small>`;
         const safeCap = escapeHtml(`پسووڵەی ${r.senderUserName || r.userName || ""} بۆ ${r.targetUserId || ""}`);
-        tb.innerHTML += `
+        return `
           <tr>
             <td>${formatKurdishDate(r.timestamp)}</td>
             <td>${escapeHtml(r.senderUserName || r.userName || "-")}<br><code>${escapeHtml(r.senderUserId || r.userId || "-")}</code></td>
             <td>${targetDisp}</td>
             <td>${pkgDisp}</td>
-            <td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" onclick="openImageModal(this.src, '${safeCap}')" />` : "-"}</td>
+            <td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" data-caption="${safeCap}" onclick="openImageModal(this.src, this.getAttribute('data-caption'))" />` : "-"}</td>
             <td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td>
             <td>
               ${r.status === "چاوەڕوانە" ? `
@@ -1358,29 +1360,26 @@
             </td>
           </tr>
         `;
-      });
+      }).join("");
       renderLoadMoreButton("heartReqsMoreWrap", "heartReqs", reqs.length);
     }
 
     function renderHeartTransfers(transfers) {
       const tb = document.getElementById("heartTransfersTable");
       if (!tb) return;
-      tb.innerHTML = "";
       if (transfers.length === 0) {
         tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ ناردنێکی دڵ لە نێوان بەکارهێنەران تۆمار نەکراوە</td></tr>';
         document.getElementById("heartTransfersMoreWrap").innerHTML = "";
         return;
       }
-      transfers.slice(0, visibleCounts.heartTransfers).forEach(t => {
-        tb.innerHTML += `
-          <tr>
-            <td>${formatKurdishDate(t.timestamp)}</td>
-            <td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td>
-            <td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td>
-            <td><strong>${t.hearts || 0} ❤️</strong></td>
-          </tr>
-        `;
-      });
+      tb.innerHTML = transfers.slice(0, visibleCounts.heartTransfers).map(t => `
+        <tr>
+          <td>${formatKurdishDate(t.timestamp)}</td>
+          <td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td>
+          <td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td>
+          <td><strong>${t.hearts || 0} ❤️</strong></td>
+        </tr>
+      `).join("");
       renderLoadMoreButton("heartTransfersMoreWrap", "heartTransfers", transfers.length);
     }
 
@@ -1478,23 +1477,20 @@
       const methods = (await DB.get("paymentMethods")) || {};
       const list = Object.values(methods).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-      tb.innerHTML = "";
       if (list.length === 0) {
         tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ بانک یان جزدانێک زیاد نەکراوە.</td></tr>';
         return;
       }
 
-      list.forEach(pm => {
-        tb.innerHTML += `
-          <tr>
-            <td><strong>${escapeHtml(pm.name)}</strong><br><small style="color:var(--muted);">${escapeHtml(pm.accountName || "")}</small></td>
-            <td><code>${escapeHtml(pm.number || "-")}</code></td>
-            <td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" onclick="openImageModal(this.src, '${escapeHtml(pm.name)}')" />` : "-"}</td>
-            <td>${escapeHtml(pm.note || "-")}</td>
-            <td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td>
-          </tr>
-        `;
-      });
+      tb.innerHTML = list.map(pm => `
+        <tr>
+          <td><strong>${escapeHtml(pm.name)}</strong><br><small style="color:var(--muted);">${escapeHtml(pm.accountName || "")}</small></td>
+          <td><code>${escapeHtml(pm.number || "-")}</code></td>
+          <td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" data-caption="${escapeHtml(pm.name)}" onclick="openImageModal(this.src, this.getAttribute('data-caption'))" />` : "-"}</td>
+          <td>${escapeHtml(pm.note || "-")}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td>
+        </tr>
+      `).join("");
     }
 
     async function deletePaymentMethod(id) {
@@ -1505,15 +1501,14 @@
 
     function renderComplaints(complaints) {
       const tb = document.getElementById("complaintsTable");
-      tb.innerHTML = "";
       if (complaints.length === 0) {
         tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ سکاڵا و داواکارییەک نەنێردراوە</td></tr>';
         document.getElementById("complaintsMoreWrap").innerHTML = "";
         return;
       }
-      complaints.slice(0, visibleCounts.complaints).forEach(c => {
+      tb.innerHTML = complaints.slice(0, visibleCounts.complaints).map(c => {
         const isDone = c.status === "بینراوە";
-        tb.innerHTML += `
+        return `
           <tr>
             <td>${formatKurdishDate(c.timestamp)}</td>
             <td>${escapeHtml(c.userName)}<br><code>${escapeHtml(c.userId)}</code></td>
@@ -1526,7 +1521,7 @@
             </td>
           </tr>
         `;
-      });
+      }).join("");
       renderLoadMoreButton("complaintsMoreWrap", "complaints", complaints.length);
     }
 
@@ -1538,18 +1533,17 @@
 
     function renderUsers(users) {
       const tb = document.getElementById("usersTable");
-      tb.innerHTML = "";
       if (users.length === 0) {
         tb.innerHTML = '<tr><td colspan="6" class="empty">هیچ بەکارهێنەرێک نییە</td></tr>';
         document.getElementById("usersMoreWrap").innerHTML = "";
         return;
       }
-      users.slice(0, visibleCounts.users).forEach(u => {
+      tb.innerHTML = users.slice(0, visibleCounts.users).map(u => {
         const plats = Array.isArray(u.platforms) ? u.platforms.join("، ") : "-";
         const topics = Array.isArray(u.topics) ? u.topics.join("، ") : "-";
         const fcmBadge = hasFcmToken(u) ? `<span class="badge badge-fcm">Push ✓</span>` : "";
         const extraInfo = `${escapeHtml(u.city || "-")} | ${escapeHtml(u.education || "-")} | ${escapeHtml(u.birthYear || "-")}<br><small style="color:var(--muted);">پلاتفۆرم: ${escapeHtml(plats)} | بابەت: ${escapeHtml(topics)} | سەر هێڵ: ${escapeHtml(u.onlineHours || "-")}</small>`;
-        tb.innerHTML += `
+        return `
           <tr>
             <td><code>${escapeHtml(u.id)}</code></td>
             <td><strong>${escapeHtml(u.name)}</strong> ${fcmBadge}${u.email ? `<br><small style="color:var(--accent);">${escapeHtml(u.email)}</small>` : ""}</td>
@@ -1562,7 +1556,7 @@
             </td>
           </tr>
         `;
-      });
+      }).join("");
       renderLoadMoreButton("usersMoreWrap", "users", users.length);
     }
 

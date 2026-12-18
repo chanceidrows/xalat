@@ -150,12 +150,16 @@
 
     /* Simplified Payment Switch */
     .buy-method-switch {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;
     }
     .buy-method-btn {
       background: rgba(9, 13, 22, 0.65); border: 1.5px solid var(--border);
-      color: var(--muted); border-radius: var(--radius-md); padding: 12px 10px;
-      font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+      color: var(--muted); border-radius: var(--radius-md); padding: 10px 6px;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .buy-method-btn.locked-btn {
+      opacity: 0.52;
+      border-style: dashed;
     }
     .buy-method-btn.active {
       background: linear-gradient(135deg, rgba(255, 77, 109, 0.22), rgba(99, 102, 241, 0.2));
@@ -647,6 +651,10 @@
             <label>وشەی نهێنی (لانی کەم ٤ پیت یان ژمارە) *</label>
             <input type="password" id="regPin" minlength="4" placeholder="لانی کەم ٤ پیت یان ژمارە بنووسە" />
           </div>
+          <div class="form-group">
+            <label>کۆدی بانگهێشت (ئارەزوومەندانە)</label>
+            <input type="text" id="regReferralCode" placeholder="نموونە: i0001c95" dir="ltr" style="text-align:left;" />
+          </div>
           <button type="button" class="btn btn-primary" id="btnRegisterStart" onclick="handleRegister()">بەردەوامبوون و تۆمارکردن</button>
         </div>
 
@@ -690,13 +698,22 @@
       <button type="button" class="heart-action-card" onclick="switchHomeTab('wallet')">
         <div class="label-wrap">
           <span class="main-label">دڵی سوور ❤️</span>
-          <span class="sub-label">کڕینی دڵی سوور</span>
+          <span class="sub-label" id="displayBalanceSub">باڵانس: 0 دینار</span>
         </div>
         <div class="heart-count-badge">
           <strong id="displayHearts">0</strong>
           <span>❤️</span>
         </div>
       </button>
+
+      <!-- بانگهێشتی هاوڕێیان (Referral) -->
+      <div class="store-box" style="margin-bottom:12px; padding:11px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="text-align:right;">
+          <div style="font-size:0.84rem; font-weight:700; color:#fff;">🎁 بانگهێشتی هاوڕێیان (500 دینار)</div>
+          <div style="font-size:0.74rem; color:var(--muted);" id="referralSummaryText">بانگهێشت: 0 | ئەوپەڕی 2 دڵ (20 بانگهێشت)</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="copyReferralLink()">کۆپی لینک</button>
+      </div>
 
       <div id="mobilePushConsentBox" class="mobile-push-consent-box hidden">
         <div class="mobile-push-consent-row">
@@ -802,6 +819,7 @@
           <div class="buy-method-switch">
             <button type="button" class="buy-method-btn" id="btnMethodWallet" onclick="chooseBuyMethod('wallet')">جزدان</button>
             <button type="button" class="buy-method-btn" id="btnMethodMobile" onclick="chooseBuyMethod('mobile')">باڵانس / مۆبایل</button>
+            <button type="button" class="buy-method-btn" id="btnMethodOwnBalance" onclick="chooseBuyMethod('own_balance')">باڵانسی خۆم</button>
           </div>
 
           <!-- بەشی جزدان -->
@@ -820,6 +838,18 @@
             <div class="form-group">
               <label>ئەو ژمارەیەی کە باڵانسی پێ دەدەنێریت *</label>
               <input type="tel" id="heartBuySenderPhone" maxlength="11" placeholder="07xxxxxxxxx" oninput="formatPhoneInput(this)" dir="ltr" style="text-align:left;" />
+            </div>
+          </div>
+
+          <!-- بەشی باڵانسی خۆم -->
+          <div id="ownBalanceMethodSection" class="hidden">
+            <div class="alert alert-info" style="font-size:0.86rem; font-weight:700; text-align:right; line-height:1.6;">
+              باڵانسی خۆم: <span id="ownBalanceDisplay">0</span> دینار<br />
+              بانگهێشتەکانت: <span id="ownBalanceRefCount">0</span> هاوڕێ | دڵی وەرگیراو لە بانگهێشت: <span id="ownBalanceHeartsWon">0</span>/2
+            </div>
+            <div id="ownBalanceWarningBox" class="alert alert-error hidden" style="font-size:0.82rem; font-weight:600; text-align:right;"></div>
+            <div style="font-size:0.74rem; color:var(--muted); margin-bottom:10px; text-align:right;">
+              * ئەم باڵانس و دڵانە تەنیا بۆ هەژمارەکەی خۆتن و ناتوانرێن بنێردرێن بۆ هاوڕێیان.
             </div>
           </div>
 
@@ -942,6 +972,11 @@
     const MIN_BIRTH_YEAR = 1940;
     const MAX_BIRTH_YEAR = 2017;
     const MIN_PASSWORD_LEN = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MIN_PASSWORD_LEN) ? APP_CONFIG.MIN_PASSWORD_LEN : 4;
+    const REFERRAL_REWARD_IQD = 500;
+    const MIN_REFERRALS_TO_BUY = 6;
+    const MIN_BALANCE_TO_BUY = 3000;
+    const MAX_REFERRALS_ALLOWED = 20;
+    const MAX_HEARTS_FROM_REFERRAL = 2;
 
     let currentUserKey = null;
     let currentUser = null;
@@ -1626,6 +1661,19 @@
 
     window.onload = async function () {
       markScreenOpenedNow();
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const refFromUrl = (urlParams.get("ref") || "").trim();
+        if (refFromUrl) {
+          const refInput = document.getElementById("regReferralCode");
+          if (refInput) refInput.value = refFromUrl;
+          localStorage.setItem("prsyar_pending_ref", refFromUrl);
+        } else {
+          const savedRef = (localStorage.getItem("prsyar_pending_ref") || "").trim();
+          const refInput = document.getElementById("regReferralCode");
+          if (savedRef && refInput && !refInput.value) refInput.value = savedRef;
+        }
+      } catch (e) {}
       populateBirthYearSelects();
       initFirebaseAuthClient();
       initFirebaseMessagingClient();
@@ -2070,6 +2118,7 @@
           if (freshUser) {
             currentUser = freshUser;
             document.getElementById("displayHearts").textContent = Math.min((APP_CONFIG.MAX_HEARTS || 10), freshUser.hearts || 0);
+            updateBalanceAndReferralUI();
           }
           await checkForcedPromoLinks();
           await refreshSurveyTabVisibility();
@@ -2129,6 +2178,7 @@
       const gender = document.getElementById("regGender").value;
       const birthYear = parseInt(document.getElementById("regBirthYear").value, 10);
       const pin = document.getElementById("regPin").value.trim();
+      const referralCode = (document.getElementById("regReferralCode")?.value || "").trim();
 
       if (!name) return showToast("تکایە ناوی بەکارهێنەر بنووسە.");
       if (!isValidIraqiPhone(phone)) {
@@ -2176,7 +2226,8 @@
           education,
           gender,
           birthYear,
-          pin
+          pin,
+          referralCode
         };
 
         document.getElementById("regOtpPhoneDisplay").textContent = phone;
@@ -2249,6 +2300,10 @@
           pin: reg.pin,
           avatar: defaultAvatar,
           hearts: 0,
+          balance: 0,
+          referralCount: 0,
+          referralHeartsEarned: 0,
+          referredBy: reg.referralCode || "",
           profileCompleted: false,
           phoneVerified: true,
           emailVerified: false,
@@ -2257,6 +2312,33 @@
 
         await DB.set(`users/${reg.phone}`, newUser);
         if (DB.addLog) await DB.addLog("register", `بەکارهێنەرێکی نوێ تۆمارکرا (${reg.phone})`, newId, reg.name);
+
+        if (reg.referralCode && reg.referralCode.toLowerCase() !== newId.toLowerCase()) {
+          try {
+            const allUsers = (await DB.get("users")) || {};
+            for (const [k, u] of Object.entries(allUsers)) {
+              if (u && u.id && u.id.toLowerCase() === reg.referralCode.toLowerCase() && k !== reg.phone) {
+                const curRefCount = parseInt(u.referralCount || 0, 10);
+                const curRefHearts = parseInt(u.referralHeartsEarned || 0, 10);
+                if (curRefCount < MAX_REFERRALS_ALLOWED && curRefHearts < MAX_HEARTS_FROM_REFERRAL) {
+                  const updatedBal = parseInt(u.balance || 0, 10) + REFERRAL_REWARD_IQD;
+                  const updatedRefCount = curRefCount + 1;
+                  await DB.update(`users/${k}`, {
+                    balance: updatedBal,
+                    referralCount: updatedRefCount
+                  });
+                  if (DB.addLog) {
+                    await DB.addLog("referral", `${REFERRAL_REWARD_IQD} دینار درا بۆ بانگهێشتی (${reg.phone}) [${updatedRefCount}/${MAX_REFERRALS_ALLOWED}]`, u.id, u.name);
+                  }
+                }
+                break;
+              }
+            }
+          } catch (refErr) {
+            console.warn("referral reward error:", refErr);
+          }
+        }
+        localStorage.removeItem("prsyar_pending_ref");
 
         pendingRegistrationData = null;
         currentUserKey = reg.phone;
@@ -2448,6 +2530,7 @@
       document.getElementById("displayUserName").textContent = currentUser.name;
       document.getElementById("displayUserId").textContent = currentUser.id;
       document.getElementById("displayHearts").textContent = currentUser.hearts || 0;
+      updateBalanceAndReferralUI();
       updateHeaderAvatar();
       updateMobilePushUi();
       await refreshSurveyTabVisibility();
@@ -2464,6 +2547,66 @@
     function copyUserId() {
       navigator.clipboard.writeText(currentUser.id);
       showToast("ئایدییەکەت کۆپی کرا: " + currentUser.id, "success");
+    }
+
+    function copyReferralLink() {
+      if (!currentUser || !currentUser.id) return;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const refUrl = `${baseUrl}?ref=${encodeURIComponent(currentUser.id)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(refUrl).then(() => {
+          showToast(`لینکی بانگهێشت کۆپی کرا! (کۆد: ${currentUser.id})`, "success");
+        }).catch(() => {
+          showToast(`کۆدی بانگهێشتەکەت: ${currentUser.id}`, "info");
+        });
+      } else {
+        showToast(`کۆدی بانگهێشتەکەت: ${currentUser.id}`, "info");
+      }
+    }
+
+    function updateBalanceAndReferralUI() {
+      if (!currentUser) return;
+      const bal = parseInt(currentUser.balance || 0, 10);
+      const refCount = parseInt(currentUser.referralCount || 0, 10);
+      const refHearts = parseInt(currentUser.referralHeartsEarned || 0, 10);
+
+      const balSub = document.getElementById("displayBalanceSub");
+      if (balSub) balSub.textContent = `باڵانس: ${bal.toLocaleString()} دینار`;
+
+      const refText = document.getElementById("referralSummaryText");
+      if (refText) {
+        if (refHearts >= MAX_HEARTS_FROM_REFERRAL) {
+          refText.textContent = `بانگهێشت: ${refCount}/${MAX_REFERRALS_ALLOWED} | گەیشتوویتە سنووری 2 دڵ`;
+        } else {
+          refText.textContent = `بانگهێشت: ${refCount}/${MAX_REFERRALS_ALLOWED} | دڵی وەرگیراو: ${refHearts}/${MAX_HEARTS_FROM_REFERRAL}`;
+        }
+      }
+
+      const ownBalEl = document.getElementById("ownBalanceDisplay");
+      if (ownBalEl) ownBalEl.textContent = bal.toLocaleString();
+      const ownRefEl = document.getElementById("ownBalanceRefCount");
+      if (ownRefEl) ownRefEl.textContent = String(refCount);
+      const ownHeartsEl = document.getElementById("ownBalanceHeartsWon");
+      if (ownHeartsEl) ownHeartsEl.textContent = String(refHearts);
+
+      const btnOwn = document.getElementById("btnMethodOwnBalance");
+      if (btnOwn) {
+        const eligible = (bal >= MIN_BALANCE_TO_BUY && refCount >= MIN_REFERRALS_TO_BUY && refHearts < MAX_HEARTS_FROM_REFERRAL);
+        btnOwn.classList.toggle("locked-btn", !eligible);
+      }
+
+      const warnBox = document.getElementById("ownBalanceWarningBox");
+      if (warnBox) {
+        if (refHearts >= MAX_HEARTS_FROM_REFERRAL) {
+          warnBox.textContent = "تۆ گەیشتوویتە سنووری ئەوپەڕی ٢ دڵی سوور لە ڕێگەی بانگهێشتەوە (٢٠ بانگهێشت).";
+          warnBox.classList.remove("hidden");
+        } else if (refCount < MIN_REFERRALS_TO_BUY || bal < MIN_BALANCE_TO_BUY) {
+          warnBox.textContent = "لانی کەم ٦ بانگهێشت ئەنجام بدە (یان ٣,٠٠٠ دینار کۆ بکەوە) بۆ ئەوەی بتوانیت بە باڵانسی خۆت دڵ بکڕیت.";
+          warnBox.classList.remove("hidden");
+        } else {
+          warnBox.classList.add("hidden");
+        }
+      }
     }
 
     async function switchHomeTab(tab) {
@@ -2518,9 +2661,19 @@
       document.getElementById("profBirthYear").value = String(safeYear);
     }
 
-    function selectProfileAvatar(avatarId) {
+    async function selectProfileAvatar(avatarId) {
       selectedAvatarId = avatarId;
       renderProfile();
+
+      if (!currentUserKey || !currentUser) return;
+      try {
+        currentUser.avatar = avatarId;
+        await DB.update(`users/${currentUserKey}`, { avatar: avatarId });
+        updateHeaderAvatar();
+        showToast("وێنەی پرۆفایلەکەت گۆڕدرا!", "success");
+      } catch (e) {
+        showToast("نەتوانرا وێنەکە پاشەکەوت بکرێت، تکایە دووبارە هەوڵبدەوە.");
+      }
     }
 
     async function saveProfileChanges() {
@@ -2603,8 +2756,14 @@
       selectedWalletName = "";
       document.getElementById("btnMethodWallet").classList.remove("active");
       document.getElementById("btnMethodMobile").classList.remove("active");
+      const btnOwn = document.getElementById("btnMethodOwnBalance");
+      if (btnOwn) btnOwn.classList.remove("active");
       document.getElementById("walletMethodSection").classList.add("hidden");
       document.getElementById("mobileMethodSection").classList.add("hidden");
+      const ownSec = document.getElementById("ownBalanceMethodSection");
+      if (ownSec) ownSec.classList.add("hidden");
+      document.getElementById("btnSubmitHeartBuy").textContent = "❤️ باڵانسەکەم نارد";
+      updateBalanceAndReferralUI();
 
       const phoneField = document.getElementById("heartBuySenderPhone");
       if (phoneField) {
@@ -2620,8 +2779,28 @@
       selectedBuyMethod = method;
       document.getElementById("btnMethodWallet").classList.toggle("active", method === "wallet");
       document.getElementById("btnMethodMobile").classList.toggle("active", method === "mobile");
+      const btnOwn = document.getElementById("btnMethodOwnBalance");
+      if (btnOwn) btnOwn.classList.toggle("active", method === "own_balance");
       document.getElementById("walletMethodSection").classList.toggle("hidden", method !== "wallet");
       document.getElementById("mobileMethodSection").classList.toggle("hidden", method !== "mobile");
+      const ownSec = document.getElementById("ownBalanceMethodSection");
+      if (ownSec) ownSec.classList.toggle("hidden", method !== "own_balance");
+
+      const submitBtn = document.getElementById("btnSubmitHeartBuy");
+      if (method === "own_balance") {
+        updateBalanceAndReferralUI();
+        submitBtn.textContent = "❤️ کڕینی دڵ";
+        const bal = parseInt((currentUser && currentUser.balance) || 0, 10);
+        const refCount = parseInt((currentUser && currentUser.referralCount) || 0, 10);
+        const refHearts = parseInt((currentUser && currentUser.referralHeartsEarned) || 0, 10);
+        if (refHearts >= MAX_HEARTS_FROM_REFERRAL) {
+          showToast("تۆ گەیشتوویتە سنووری ئەوپەڕی ٢ دڵی سوور لە ڕێگەی بانگهێشتەوە (٢٠ بانگهێشت).");
+        } else if (refCount < MIN_REFERRALS_TO_BUY || bal < MIN_BALANCE_TO_BUY) {
+          showToast("لانی کەم ٦ بانگهێشت ئەنجام بدە (یان ٣,٠٠٠ دینار کۆ بکەوە) بۆ ئەوەی بتوانیت بە باڵانسی خۆت دڵ بکڕیت.");
+        }
+      } else {
+        submitBtn.textContent = "❤️ باڵانسەکەم نارد";
+      }
 
       if (method === "mobile") {
         const phoneField = document.getElementById("heartBuySenderPhone");
@@ -2700,9 +2879,77 @@
       }
     }
 
+    let lastRenderedLevelsSig = "";
+
+    function computeLevelsSignature() {
+      const keys = ["level1", "level2", "level3"];
+      return keys.map(key => {
+        const lv = levelsCache[key] || DEFAULT_LEVELS[key];
+        const qCount = Array.isArray(lv.questions) ? lv.questions.length : 0;
+        if (!lv || lv.status === "closed" || qCount === 0) return `${key}:hidden`;
+        if (key !== "level3" && lv.status === "scheduled" && !lv.startTime) return `${key}:hidden`;
+        const linkDone = !lv.requiredLink || hasClickedLevelLink(key, lv);
+        if (key === "level3") {
+          const rewardsGiven = getLevel3RewardsCount(lv);
+          const alreadyWon = hasUserWonLevel3InSession(lv, currentUserKey);
+          const isTimeReady = !lv.startTime || Date.now() >= new Date(lv.startTime).getTime();
+          return `${key}:${lv.status}:${isTimeReady}:${alreadyWon}:${rewardsGiven}:${linkDone}`;
+        }
+        if (lv.status === "scheduled" && lv.startTime) {
+          const state = getLevelTimeState(lv.startTime);
+          const lockedOut = isSessionLockedOut(key, lv.startTime);
+          return `${key}:sched:${state.phase}:${lockedOut}:${linkDone}`;
+        }
+        return `${key}:${lv.status}:${linkDone}`;
+      }).join("|");
+    }
+
+    function updateLevelCountdowns() {
+      const currentSig = computeLevelsSignature();
+      if (currentSig !== lastRenderedLevelsSig) {
+        renderLevels();
+        return;
+      }
+      ["level1", "level2", "level3"].forEach(key => {
+        const lv = levelsCache[key] || DEFAULT_LEVELS[key];
+        if (!lv || lv.status === "closed") return;
+        const timerEl = document.querySelector(`[data-cd-timer="${key}"]`);
+        const badgeEl = document.querySelector(`[data-cd-badge="${key}"]`);
+        if (key === "level3" && lv.startTime && timerEl) {
+          const remSec = Math.max(0, Math.ceil((new Date(lv.startTime).getTime() - Date.now()) / 1000));
+          const h = Math.floor(remSec / 3600);
+          const m = Math.floor((remSec % 3600) / 60);
+          const s = remSec % 60;
+          timerEl.textContent = `${h > 0 ? h + " کاتژمێر و " : ""}${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
+        } else if (key !== "level3" && lv.status === "scheduled" && lv.startTime) {
+          const state = getLevelTimeState(lv.startTime);
+          if (state.phase === "waiting_far") {
+            const minsLeft = Math.ceil(state.remainingSec / 60);
+            const h = Math.floor(state.remainingSec / 3600);
+            const m = Math.floor((state.remainingSec % 3600) / 60);
+            const s = state.remainingSec % 60;
+            if (badgeEl) badgeEl.textContent = `⏳ ${minsLeft} خولەک ماوە`;
+            if (timerEl) timerEl.textContent = `${h > 0 ? h + " کاتژمێر و " : ""}${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
+          } else if (state.phase === "link_window") {
+            const m = Math.floor(state.remainingSec / 60);
+            const s = state.remainingSec % 60;
+            if (badgeEl) badgeEl.textContent = `⏳ ${m + 1} خولەک ماوە`;
+            if (timerEl) timerEl.textContent = `${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
+          } else if (state.phase === "lobby_open") {
+            if (badgeEl) badgeEl.textContent = `🟢 ${state.remainingSec} چرکە ماوە`;
+            if (timerEl) timerEl.textContent = `🟢 ژووری چاوەڕوانی کراوەیە! (${state.remainingSec} چرکە ماوە بۆ دەستپێک)`;
+          } else if (state.phase === "lobby_locked") {
+            if (badgeEl) badgeEl.textContent = `🔒 قفڵکرا (${state.remainingSec}چ)`;
+            if (timerEl) timerEl.textContent = `🔒 چوونەژوورەوە قفڵکرا! (${state.remainingSec} چرکە ماوە)`;
+          }
+        }
+      });
+    }
+
     function renderLevels() {
       const container = document.getElementById("levelsView");
       container.innerHTML = "";
+      lastRenderedLevelsSig = computeLevelsSignature();
       const keys = ["level1", "level2", "level3"];
       let visibleCount = 0;
 
@@ -2741,7 +2988,7 @@
             const s = remSec % 60;
             const tStr = `${h > 0 ? h + " کاتژمێر و " : ""}${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
             timeBadgeHtml = `<span class="level-time-badge">⏳ دەستپێک ماوە</span>`;
-            statusHtml = `<div class="countdown-box">⏳ کاتی دیاریکراو بۆ دەستپێکردن: <strong>${tStr}</strong></div>`;
+            statusHtml = `<div class="countdown-box">⏳ کاتی دیاریکراو بۆ دەستپێکردن: <strong data-cd-timer="${key}">${tStr}</strong></div>`;
           } else if (alreadyWon) {
             isLockedCard = true;
             statusHtml = `<div class="countdown-box" style="border-color: var(--success); color: #86efac;">✅ لەم خولەدا ١ دڵی سوورت ❤️ بەدەست هێناوە؛ ناتوانیت دووبارە بەشدار ببیتەوە تا خولی داهاتوو چالاک دەکرێت.</div>`;
@@ -2786,8 +3033,8 @@
               const s = state.remainingSec % 60;
               const timeFormatted = `${h > 0 ? h + " کاتژمێر و " : ""}${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
 
-              timeBadgeHtml = `<span class="level-time-badge">⏳ ${minsLeft} خولەک ماوە</span>`;
-              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong>${timeFormatted}</strong></div>`;
+              timeBadgeHtml = `<span class="level-time-badge" data-cd-badge="${key}">⏳ ${minsLeft} خولەک ماوە</span>`;
+              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong data-cd-timer="${key}">${timeFormatted}</strong></div>`;
               actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵە</button>`;
             } else if (state.phase === "link_window") {
               isLockedCard = true;
@@ -2795,8 +3042,8 @@
               const s = state.remainingSec % 60;
               const timeFormatted = `${String(m).padStart(2, "0")} خولەک و ${String(s).padStart(2, "0")} چرکە`;
 
-              timeBadgeHtml = `<span class="level-time-badge">⏳ ${m + 1} خولەک ماوە</span>`;
-              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong>${timeFormatted}</strong></div>`;
+              timeBadgeHtml = `<span class="level-time-badge" data-cd-badge="${key}">⏳ ${m + 1} خولەک ماوە</span>`;
+              statusHtml = `<div class="countdown-box">⏳ کاتی ماوە بۆ دەستپێک: <strong data-cd-timer="${key}">${timeFormatted}</strong></div>`;
               actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ چاوەڕوانبە</button>`;
 
               if (lv.requiredLink && !linkDone) {
@@ -2813,7 +3060,7 @@
                 linkHtml = `<div class="alert alert-success" style="margin-top:8px; margin-bottom:0;">✅ مەرجەکەت جێبەجێ کرد!</div>`;
               }
             } else if (state.phase === "lobby_open") {
-              timeBadgeHtml = `<span class="level-time-badge" style="color:#4ade80; border-color:#4ade80;">🟢 ${state.remainingSec} چرکە ماوە</span>`;
+              timeBadgeHtml = `<span class="level-time-badge" data-cd-badge="${key}" style="color:#4ade80; border-color:#4ade80;">🟢 ${state.remainingSec} چرکە ماوە</span>`;
               if (lv.requiredLink && !linkDone) {
                 isLockedCard = true;
                 linkHtml = `
@@ -2827,12 +3074,12 @@
                 `;
               } else {
                 canJoin = true;
-                statusHtml = `<div class="countdown-box" style="border-color: var(--success); color: #86efac;">🟢 ژووری چاوەڕوانی کراوەیە! (${state.remainingSec} چرکە ماوە بۆ دەستپێک)</div>`;
+                statusHtml = `<div class="countdown-box" data-cd-timer="${key}" style="border-color: var(--success); color: #86efac;">🟢 ژووری چاوەڕوانی کراوەیە! (${state.remainingSec} چرکە ماوە بۆ دەستپێک)</div>`;
               }
             } else if (state.phase === "lobby_locked") {
               isLockedCard = true;
-              timeBadgeHtml = `<span class="level-time-badge" style="color:#f87171; border-color:#f87171;">🔒 قفڵکرا (${state.remainingSec}چ)</span>`;
-              statusHtml = `<div class="countdown-box" style="border-color: var(--danger); color: var(--accent);">🔒 چوونەژوورەوە قفڵکرا! (${state.remainingSec} چرکە ماوە)</div>`;
+              timeBadgeHtml = `<span class="level-time-badge" data-cd-badge="${key}" style="color:#f87171; border-color:#f87171;">🔒 قفڵکرا (${state.remainingSec}چ)</span>`;
+              statusHtml = `<div class="countdown-box" data-cd-timer="${key}" style="border-color: var(--danger); color: var(--accent);">🔒 چوونەژوورەوە قفڵکرا! (${state.remainingSec} چرکە ماوە)</div>`;
               actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵکرا</button>`;
             } else {
               isLockedCard = true;
@@ -2888,7 +3135,7 @@
           checkAutoEnterScheduledLevel();
           if (!document.getElementById("homeScreen").classList.contains("hidden") &&
               !document.getElementById("levelsView").classList.contains("hidden")) {
-            renderLevels();
+            updateLevelCountdowns();
           }
         }, 1000);
       }
@@ -3462,7 +3709,67 @@
         return showToast("تکایە سەرەتا پاکێجێک هەڵبژێرە.");
       }
       if (!selectedBuyMethod) {
-        return showToast("تکایە جزدان یان باڵانس / مۆبایل هەڵبژێرە.");
+        return showToast("تکایە جزدان، باڵانس / مۆبایل، یان باڵانسی خۆم هەڵبژێرە.");
+      }
+
+      if (selectedBuyMethod === "own_balance") {
+        const currentBal = parseInt(currentUser.balance || 0, 10);
+        const refCount = parseInt(currentUser.referralCount || 0, 10);
+        const refHearts = parseInt(currentUser.referralHeartsEarned || 0, 10);
+        const price = selectedHeartPkg.price;
+        const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+
+        if (refHearts >= MAX_HEARTS_FROM_REFERRAL) {
+          return showToast("تۆ گەیشتوویتە سنووری ئەوپەڕی ٢ دڵی سوور لە ڕێگەی بانگهێشتەوە (٢٠ بانگهێشت).");
+        }
+        if (refCount < MIN_REFERRALS_TO_BUY || currentBal < MIN_BALANCE_TO_BUY) {
+          return showToast("لانی کەم ٦ بانگهێشت ئەنجام بدە (یان ٣,٠٠٠ دینار کۆ بکەوە) بۆ ئەوەی بتوانیت بە باڵانسی خۆت دڵ بکڕیت.");
+        }
+        if (currentBal < price) {
+          return showToast(`باڵانسی خۆت بەشی ئەم پاکێجە ناکات! باڵانست ${currentBal.toLocaleString()} دینارە و پێویستت بە ${price.toLocaleString()} دینارە.`);
+        }
+        if ((refHearts + selectedHeartPkg.hearts) > MAX_HEARTS_FROM_REFERRAL) {
+          const left = MAX_HEARTS_FROM_REFERRAL - refHearts;
+          return showToast(`لە ڕێگەی باڵانسی بانگهێشتەوە تەنیا دەتوانیت ${left} دڵی تر بکڕیت (سنوور: ٢ دڵ).`);
+        }
+        if ((currentUser.hearts || 0) >= maxHearts) {
+          return showToast(`ناتوانیت لە ${maxHearts} دڵ ❤️ زیاترت هەبێت.`);
+        }
+
+        const btnOwnBuy = document.getElementById("btnSubmitHeartBuy");
+        btnOwnBuy.disabled = true;
+        btnOwnBuy.textContent = "⏳ کڕین...";
+        try {
+          const newBal = currentBal - price;
+          const newHearts = Math.min(maxHearts, (currentUser.hearts || 0) + selectedHeartPkg.hearts);
+          const newRefHearts = refHearts + selectedHeartPkg.hearts;
+
+          await DB.update(`users/${currentUserKey}`, {
+            balance: newBal,
+            hearts: newHearts,
+            referralHeartsEarned: newRefHearts
+          });
+          currentUser.balance = newBal;
+          currentUser.hearts = newHearts;
+          currentUser.referralHeartsEarned = newRefHearts;
+
+          document.getElementById("displayHearts").textContent = newHearts;
+          updateBalanceAndReferralUI();
+
+          await DB.addLog("heart_buy_balance", `کڕینی ${selectedHeartPkg.hearts} دڵ بە باڵانسی خۆی (${price.toLocaleString()} دینار)`, currentUser.id, currentUser.name);
+
+          selectedHeartPkg = null;
+          document.querySelectorAll(".heart-pkg-btn").forEach(b => b.classList.remove("selected"));
+          document.getElementById("selectedPkgInfo").classList.add("hidden");
+          resetBuyFormState();
+          showToast("پیرۆزە! دڵەکەت بە سەرکەوتوویی کڕدرا و خرایە سەر هەژمارەکەت.", "success");
+        } catch (e) {
+          showToast("کێشەیەک لە کڕینەکەدا ڕوویدا، تکایە دووبارە هەوڵبدەوە.");
+        } finally {
+          btnOwnBuy.disabled = false;
+          btnOwnBuy.textContent = "❤️ باڵانسەکەم نارد";
+        }
+        return;
       }
 
       const fileInput = document.getElementById("heartBuyImage");

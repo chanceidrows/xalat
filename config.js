@@ -126,7 +126,12 @@ const firebaseConfig = {
       if (!dbRef) return;
       const id = "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
       return dbRef.ref(`logs/${id}`).set({
-        id, type, message, userId, userName, timestamp: Date.now()
+        id,
+        type,
+        message,
+        userId,
+        userName,
+        timestamp: Date.now()
       });
     }
   };
@@ -154,8 +159,11 @@ const firebaseConfig = {
     if (!ts) return "-";
     try {
       return new Date(ts).toLocaleString("ku-IQ", {
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit"
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
       });
     } catch (e) {
       return new Date(ts).toISOString().slice(0, 16).replace("T", " ");

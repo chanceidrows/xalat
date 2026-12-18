@@ -1,6 +1,12 @@
 (() => {
-  const U = (window.PUSH_SERVER_URL || "https://push-server-6jbz.onrender.com").replace(/\/+$/, "");
-  const S = window.SMS_WEBHOOK_SECRET || "XALAT_SMS_WEBHOOK_SECRET";
+  const CFG = window.APP_CONFIG || window.XALAT_CONFIG || {};
+  const U = String(window.PUSH_SERVER_URL || CFG.serverUrl || "https://push-server-6jbz.onrender.com").replace(/\/+$/, "");
+  const S = String(window.SMS_WEBHOOK_SECRET || CFG.smsWebhookSecret || "XALAT_SMS_WEBHOOK_SECRET");
+  const H = String(CFG.webhookSecretHeader || "x-webhook-secret");
+  const PRIMARY_CHANNEL = (CFG.otp && CFG.otp.primaryChannel) || "whatsapp";
+  const DEFAULT_PAYMENT_METHOD = (CFG.balanceHearts && CFG.balanceHearts.paymentMethod) || "باڵانس / مۆبایل";
+  const DEFAULT_RECEIVER_PHONE = String(CFG.BALANCE_RECEIVER_PHONE || "");
+
   const D = (v) => String(v || "").replace(/[^0-9]/g, "");
 
   function N(p) {
@@ -25,7 +31,7 @@
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-webhook-secret": S
+          [H]: S
         },
         body: JSON.stringify(body || {}),
         signal: controller.signal
@@ -66,7 +72,7 @@
         phone: `0${n}`,
         e164Phone: E(n),
         purpose,
-        channel: "whatsapp"
+        channel: PRIMARY_CHANNEL
       });
     },
     verifyOtp: (p, code, purpose = "register") => {
@@ -91,7 +97,7 @@
       receiverPhone = "",
       hearts,
       amount,
-      paymentMethod = "باڵانس / مۆبایل"
+      paymentMethod = DEFAULT_PAYMENT_METHOD
     }) =>
       P("/api/heart-balance-request", {
         reqId: reqId || `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -99,7 +105,7 @@
         userName: String(userName || ""),
         accountPhone: N(accountPhone),
         senderPhone: N(senderPhone),
-        receiverPhone: N(receiverPhone),
+        receiverPhone: N(receiverPhone || DEFAULT_RECEIVER_PHONE),
         hearts: Number(hearts) || 0,
         amount: Number(amount) || 0,
         paymentMethod,
