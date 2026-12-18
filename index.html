@@ -710,8 +710,7 @@
       <div class="store-box" style="margin-bottom:12px; padding:11px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div style="text-align:right;">
           <div style="font-size:0.84rem; font-weight:700; color:#fff;">🎁 بانگهێشتی هاوڕێیان (500 دینار)</div>
-          <div style="font-size:0.74rem; color:var(--muted);" id="referralSummaryText">بانگهێشت: 0 | ئەوپەڕی 2 دڵ (20 بانگهێشت)</div>
-        </div>
+<div style="font-size:12px; color:var(--muted);" id="referralSummaryText">بانگهێشت: 0</div>        </div>
         <button type="button" class="btn btn-primary btn-sm" onclick="copyReferralLink()">کۆپی لینک</button>
       </div>
 
@@ -845,7 +844,7 @@
           <div id="ownBalanceMethodSection" class="hidden">
             <div class="alert alert-info" style="font-size:0.86rem; font-weight:700; text-align:right; line-height:1.6;">
               باڵانسی خۆم: <span id="ownBalanceDisplay">0</span> دینار<br />
-              بانگهێشتەکانت: <span id="ownBalanceRefCount">0</span> هاوڕێ | دڵی وەرگیراو لە بانگهێشت: <span id="ownBalanceHeartsWon">0</span>/2
+              بانگهێشتەکانت: <span id="ownBalanceRefCount">0</span> هاوڕێ
             </div>
             <div id="ownBalanceWarningBox" class="alert alert-error hidden" style="font-size:0.82rem; font-weight:600; text-align:right;"></div>
             <div style="font-size:0.74rem; color:var(--muted); margin-bottom:10px; text-align:right;">
@@ -2575,11 +2574,7 @@
 
       const refText = document.getElementById("referralSummaryText");
       if (refText) {
-        if (refHearts >= MAX_HEARTS_FROM_REFERRAL) {
-          refText.textContent = `بانگهێشت: ${refCount}/${MAX_REFERRALS_ALLOWED} | گەیشتوویتە سنووری 2 دڵ`;
-        } else {
-          refText.textContent = `بانگهێشت: ${refCount}/${MAX_REFERRALS_ALLOWED} | دڵی وەرگیراو: ${refHearts}/${MAX_HEARTS_FROM_REFERRAL}`;
-        }
+        refText.textContent = `بانگهێشت: ${refCount} | باڵانس: ${bal.toLocaleString()} دینار`;
       }
 
       const ownBalEl = document.getElementById("ownBalanceDisplay");
@@ -2598,10 +2593,10 @@
       const warnBox = document.getElementById("ownBalanceWarningBox");
       if (warnBox) {
         if (refHearts >= MAX_HEARTS_FROM_REFERRAL) {
-          warnBox.textContent = "تۆ گەیشتوویتە سنووری ئەوپەڕی ٢ دڵی سوور لە ڕێگەی بانگهێشتەوە (٢٠ بانگهێشت).";
+          warnBox.textContent = "تۆ گەیشتوویتە سنووری بەکارهێنانی باڵانسی بانگهێشت.";
           warnBox.classList.remove("hidden");
         } else if (refCount < MIN_REFERRALS_TO_BUY || bal < MIN_BALANCE_TO_BUY) {
-          warnBox.textContent = "لانی کەم ٦ بانگهێشت ئەنجام بدە (یان ٣,٠٠٠ دینار کۆ بکەوە) بۆ ئەوەی بتوانیت بە باڵانسی خۆت دڵ بکڕیت.";
+          warnBox.textContent = "بۆ کڕینی دڵ بە باڵانسی خۆت، پێویستە لانی کەم ٣,٠٠٠ دینارت هەبێت.";
           warnBox.classList.remove("hidden");
         } else {
           warnBox.classList.add("hidden");
