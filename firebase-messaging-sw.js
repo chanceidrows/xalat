@@ -22,7 +22,7 @@ if (typeof firebase !== "undefined" && (!firebase.apps || firebase.apps.length =
   });
 }
 
-const SW_VERSION = "v5";
+const SW_VERSION = "v6";
 const SW_CACHE_NAME = `xalat-pwa-${SW_VERSION}`;
 const PRECACHE_URLS = [
   "./",
@@ -151,7 +151,6 @@ self.addEventListener("message", (event) => {
     const payload = event.data.payload || {};
     event.waitUntil(displayAndBroadcastNotification(payload));
   } else if (event.data.type === "FCM_TOKEN_SYNC" && event.data.token) {
-    // Sync latest FCM token to open clients if needed
     event.waitUntil(
       self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
         clientList.forEach((client) => {
