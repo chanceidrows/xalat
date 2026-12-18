@@ -23,7 +23,7 @@ const firebaseConfig = {
     FCM_VAPID_KEY: "",
     webhookSecretHeader: "x-webhook-secret",
     smsWebhookSecret: SMS_WEBHOOK_SECRET,
-    ADMIN_PIN: "20202026",
+    ADMIN_PIN: "00808080",
     MAX_HEARTS: 10,
     PAGE_SIZE: 20,
     ENTRY_LOCK_SEC: 15,
