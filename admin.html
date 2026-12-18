@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>پانێڵی بەڕێوەبەر - خەڵات</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23D4554C'/%3E%3Ctext x='96' y='125' font-size='96' text-anchor='middle' fill='white'%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E" />
-  <script src="config.js?v=12"></script>
-  <script src="script.js?v=12"></script>
+  <script src="config.js?v=13"></script>
+  <script src="script.js?v=13"></script>
   <style>
     :root {
       --bg: #262527;
@@ -68,6 +68,7 @@
     .card h3 { margin-bottom: 12px; font-size: 1.05rem; color: var(--accent); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     .kpi-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
     .kpi-card span { font-size: 0.8rem; color: var(--muted); display: block; }
     .kpi-card strong { font-size: 1.45rem; color: #fff; margin-top: 4px; display: block; }
@@ -91,6 +92,7 @@
     .badge-open { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
     .badge-closed { background: rgba(212, 85, 76, 0.25); color: var(--accent); }
     .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge-fcm { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
 
     .receipt-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
     .barcode-thumb { width: 90px; height: 90px; object-fit: contain; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
@@ -121,6 +123,19 @@
       padding: 14px;
       margin-top: 14px;
     }
+    .push-toggle-box {
+      background: var(--bg);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: #dbeafe;
+    }
+    .push-toggle-box input[type="checkbox"] { width: auto; accent-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -140,7 +155,7 @@
       <div class="top-header">
         <div>
           <h2>🎛️ بەڕێوەبردنی بزانە و خەڵات وەربگرە</h2>
-          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، بانکی ٥٠ پرسیاری ئاستی ٣، خولی ١٠ دڵ، توێژینەوە، کڕینی دڵ و سکاڵا</small>
+          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، بانکی ٥٠ پرسیاری ئاستی ٣، خولی ١٠ دڵ، توێژینەوە، کڕینی دڵ، سکاڵا و Push (FCM)</small>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <div class="online-badge">
@@ -163,15 +178,16 @@
       </div>
 
       <div id="tabOverview">
-        <div class="grid-3" style="margin-bottom:16px;">
+        <div class="grid-4" style="margin-bottom:16px;">
           <div class="kpi-card"><span>کۆی بەکارهێنەران</span><strong id="kpiUsers">0</strong></div>
+          <div class="kpi-card"><span>خاوەنی FCM (Push)</span><strong id="kpiFcmUsers">0</strong></div>
           <div class="kpi-card"><span>کۆی بەشداربوون لە یارییەکان</span><strong id="kpiParticipations">0</strong></div>
           <div class="kpi-card"><span>داواکاری کڕینی دڵی چاوەڕوان</span><strong id="kpiPendingHearts">0</strong></div>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <h3>📢 ناردنی نۆتفیکەیشن (بە پێی کات یان ڕاستەوخۆ)</h3>
+            <h3>📢 ناردنی نۆتفیکەیشن (داشبۆرد + Push / FCM)</h3>
             <div class="form-group">
               <label>ناونیشانی نۆتفیکەیشن (ئارەزوومەندانە)</label>
               <input type="text" id="notifTitle" placeholder="بزانە و خەڵات وەربگرە" />
@@ -193,10 +209,18 @@
               <label>کاتی ناردنی نۆتفیکەیشن (بەتاڵ بێت = ڕاستەوخۆ)</label>
               <input type="datetime-local" id="notifScheduleTime" />
             </div>
+            <div class="form-group">
+              <label>بەستەری سێرڤەری Render بۆ Push Notification (ئارەزوومەندانە)</label>
+              <input type="url" id="fcmServerUrl" placeholder="https://your-app.onrender.com/send-notification" onchange="saveFcmServerUrl()" />
+            </div>
+            <label class="push-toggle-box">
+              <input type="checkbox" id="notifSendPush" checked />
+              <span>ناردنی <strong>Push Notification (FCM)</strong> بۆ مۆبایل و وێبگەڕی بەکارهێنەران لە ڕێگەی سێرڤەرەوە</span>
+            </label>
             <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px; line-height:1.5;">
               ⏱️ لە داشبۆردی یاریزانەکان: دوای <strong>١٠ چرکە</strong> هێمای لادان دەردەکەوێت و دوای <strong>١٥ چرکە</strong> خۆکار لادەچێت.
             </p>
-            <button class="btn btn-primary" onclick="sendNotification()">ناردنی نۆتفیکەیشن</button>
+            <button class="btn btn-primary" id="btnSendNotif" onclick="sendNotification()">ناردنی نۆتفیکەیشن</button>
           </div>
 
           <div class="card">
@@ -625,6 +649,7 @@
     const LEVEL3_MAX_QUESTIONS = 50;
 
     let levelsData = {};
+    let cachedFcmTokens = [];
     let adminSyncTimer = null;
     let visibleCounts = {
       promo: APP_CONFIG.PAGE_SIZE,
@@ -634,6 +659,42 @@
       complaints: APP_CONFIG.PAGE_SIZE,
       users: APP_CONFIG.PAGE_SIZE
     };
+
+    function getFcmServerEndpoint() {
+      const saved = localStorage.getItem("prsyar_fcm_server_url") || "";
+      const fromConfig = (typeof APP_CONFIG !== "undefined" && (APP_CONFIG.FCM_SERVER_URL || APP_CONFIG.PUSH_API_URL)) || "";
+      return saved || fromConfig;
+    }
+
+    function saveFcmServerUrl() {
+      const input = document.getElementById("fcmServerUrl");
+      if (!input) return;
+      const val = input.value.trim();
+      localStorage.setItem("prsyar_fcm_server_url", val);
+      if (val) showToast("بەستەری سێرڤەری Push پاشەکەوت کرا!", "success");
+    }
+
+    function hasFcmToken(u) {
+      return Boolean(u && (u.fcmToken || u.fcm_token || (Array.isArray(u.fcmTokens) && u.fcmTokens.length > 0)));
+    }
+
+    function collectFcmTokens(usersList, fcmTokensObj) {
+      const tokenSet = new Set();
+      (usersList || []).forEach(u => {
+        if (u.fcmToken) tokenSet.add(String(u.fcmToken).trim());
+        if (u.fcm_token) tokenSet.add(String(u.fcm_token).trim());
+        if (Array.isArray(u.fcmTokens)) {
+          u.fcmTokens.forEach(t => { if (t) tokenSet.add(String(t).trim()); });
+        }
+      });
+      if (fcmTokensObj && typeof fcmTokensObj === "object") {
+        Object.values(fcmTokensObj).forEach(entry => {
+          if (typeof entry === "string" && entry.trim()) tokenSet.add(entry.trim());
+          else if (entry && entry.token) tokenSet.add(String(entry.token).trim());
+        });
+      }
+      return Array.from(tokenSet).filter(Boolean);
+    }
 
     function loadMoreSection(key) {
       visibleCounts[key] += APP_CONFIG.PAGE_SIZE;
@@ -698,6 +759,9 @@
     async function initAdmin() {
       buildCityCheckboxes("promoCitiesWrap");
       buildCityCheckboxes("surveyCitiesWrap");
+      const fcmInput = document.getElementById("fcmServerUrl");
+      if (fcmInput) fcmInput.value = getFcmServerEndpoint();
+
       const existingLevels = await DB.get("levels");
       if (!existingLevels) {
         await DB.set("levels", DEFAULT_LEVELS);
@@ -746,10 +810,10 @@
 
     async function refreshAllAdminData() {
       try {
-        const [usersObj, partsObj, heartReqsObj, heartTransfersObj, logsObj, promoObj, surveysObj, responsesObj, complaintsObj, presenceObj, freshLevels] = await Promise.all([
+        const [usersObj, partsObj, heartReqsObj, heartTransfersObj, logsObj, promoObj, surveysObj, responsesObj, complaintsObj, presenceObj, freshLevels, fcmTokensObj] = await Promise.all([
           DB.get("users"), DB.get("participations"), DB.get("heartRequests"), DB.get("heartTransfers"), DB.get("logs"),
           DB.get("promoLinks"), DB.get("surveys"), DB.get("surveyResponses"), DB.get("complaints"),
-          DB.get("presence"), DB.get("levels")
+          DB.get("presence"), DB.get("levels"), DB.get("fcmTokens")
         ]);
 
         if (freshLevels) levelsData = freshLevels;
@@ -762,11 +826,15 @@
         const promos = Object.values(promoObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         const complaints = Object.values(complaintsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
+        cachedFcmTokens = collectFcmTokens(users, fcmTokensObj);
+        const fcmUsersCount = users.filter(hasFcmToken).length || cachedFcmTokens.length;
+
         const now = Date.now();
         const onlineUsers = Object.values(presenceObj || {}).filter(ts => now - ts < 60000).length;
         document.getElementById("adminOnlineCount").textContent = Math.max(1, onlineUsers);
 
         document.getElementById("kpiUsers").textContent = users.length;
+        document.getElementById("kpiFcmUsers").textContent = fcmUsersCount;
         document.getElementById("kpiParticipations").textContent = parts.length;
         document.getElementById("kpiPendingHearts").textContent = heartReqs.filter(r => r.status === "چاوەڕوانە").length;
 
@@ -796,6 +864,8 @@
       const targetLevel = document.getElementById("notifTargetLevel").value;
       const message = document.getElementById("notifMessage").value.trim();
       const scheduledTime = document.getElementById("notifScheduleTime").value;
+      const shouldSendPush = document.getElementById("notifSendPush").checked;
+      const fcmEndpoint = getFcmServerEndpoint();
       if (!message) return showToast("تکایە دەقی نۆتفیکەیشن بنووسە.");
 
       const scheduledTs = scheduledTime ? new Date(scheduledTime).getTime() : null;
@@ -803,32 +873,73 @@
         return showToast("کاتی دیاریکراو دروست نییە.");
       }
 
-      const id = "notif_" + Date.now();
-      const isImmediate = !scheduledTs || scheduledTs <= Date.now();
+      const btn = document.getElementById("btnSendNotif");
+      btn.disabled = true;
+      btn.textContent = "⏳ خەریکە دەنێردرێت...";
 
-      await DB.set(`notifications/${id}`, {
-        id,
-        title,
-        targetLevel,
-        message,
-        scheduledTime: scheduledTime || "",
-        scheduledTs: scheduledTs || null,
-        deliverNow: isImmediate,
-        showCloseAfterMs: 10000,
-        autoDismissMs: 15000,
-        timestamp: Date.now()
-      });
-      await DB.addLog("notif", `نۆتفیکەیشن نێردرا (${targetLevel} - ${title}): ${message}`, "ADMIN", "بەڕێوەبەر");
-      document.getElementById("notifTitle").value = "";
-      document.getElementById("notifMessage").value = "";
-      document.getElementById("notifScheduleTime").value = "";
-      showToast(
-        isImmediate
-          ? "نۆتفیکەیشن تۆمارکرا و بۆ داشبۆردی یاریزانان نێردرا!"
-          : "نۆتفیکەیشن بە پێی کاتی دیاریکراو خشتەبەندی کرا!",
-        "success"
-      );
-      refreshAllAdminData();
+      try {
+        const id = "notif_" + Date.now();
+        const isImmediate = !scheduledTs || scheduledTs <= Date.now();
+
+        await DB.set(`notifications/${id}`, {
+          id,
+          title,
+          targetLevel,
+          message,
+          scheduledTime: scheduledTime || "",
+          scheduledTs: scheduledTs || null,
+          deliverNow: isImmediate,
+          sendPush: shouldSendPush,
+          showCloseAfterMs: 10000,
+          autoDismissMs: 15000,
+          timestamp: Date.now()
+        });
+
+        let pushStatusText = "";
+        if (shouldSendPush && isImmediate) {
+          if (fcmEndpoint && cachedFcmTokens.length > 0) {
+            try {
+              const resp = await fetch(fcmEndpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  title,
+                  body: message,
+                  message,
+                  targetLevel,
+                  tokens: cachedFcmTokens
+                })
+              });
+              if (resp.ok) {
+                pushStatusText = ` + Push بۆ ${cachedFcmTokens.length} ئامێر نێردرا`;
+              } else {
+                pushStatusText = " (سێرڤەری Push وەڵامی هەڵەی دایەوە)";
+              }
+            } catch (err) {
+              pushStatusText = " (پەیوەندی بە سێرڤەری Render نەبەسترا)";
+            }
+          } else if (!fcmEndpoint) {
+            pushStatusText = " (بۆ Push بەستەری سێرڤەری Render بنووسە)";
+          } else {
+            pushStatusText = " (هیچ FCM tokenێک تۆمار نەکراوە)";
+          }
+        }
+
+        await DB.addLog("notif", `نۆتفیکەیشن نێردرا (${targetLevel} - ${title}): ${message}${pushStatusText}`, "ADMIN", "بەڕێوەبەر");
+        document.getElementById("notifTitle").value = "";
+        document.getElementById("notifMessage").value = "";
+        document.getElementById("notifScheduleTime").value = "";
+        showToast(
+          (isImmediate
+            ? "نۆتفیکەیشن تۆمارکرا و بۆ داشبۆردی یاریزانان نێردرا!"
+            : "نۆتفیکەیشن بە پێی کاتی دیاریکراو خشتەبەندی کرا!") + pushStatusText,
+          "success"
+        );
+        refreshAllAdminData();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ناردنی نۆتفیکەیشن";
+      }
     }
 
     async function addPromoLink() {
@@ -1433,11 +1544,12 @@
       users.slice(0, visibleCounts.users).forEach(u => {
         const plats = Array.isArray(u.platforms) ? u.platforms.join("، ") : "-";
         const topics = Array.isArray(u.topics) ? u.topics.join("، ") : "-";
+        const fcmBadge = hasFcmToken(u) ? `<span class="badge badge-fcm">Push ✓</span>` : "";
         const extraInfo = `${escapeHtml(u.city || "-")} | ${escapeHtml(u.education || "-")} | ${escapeHtml(u.birthYear || "-")}<br><small style="color:var(--muted);">پلاتفۆرم: ${escapeHtml(plats)} | بابەت: ${escapeHtml(topics)} | سەر هێڵ: ${escapeHtml(u.onlineHours || "-")}</small>`;
         tb.innerHTML += `
           <tr>
             <td><code>${escapeHtml(u.id)}</code></td>
-            <td><strong>${escapeHtml(u.name)}</strong>${u.email ? `<br><small style="color:var(--accent);">${escapeHtml(u.email)}</small>` : ""}</td>
+            <td><strong>${escapeHtml(u.name)}</strong> ${fcmBadge}${u.email ? `<br><small style="color:var(--accent);">${escapeHtml(u.email)}</small>` : ""}</td>
             <td><code>${escapeHtml(u.phone)}</code></td>
             <td style="max-width:260px; white-space:normal; line-height:1.45;">${extraInfo}</td>
             <td><strong>${Math.min(APP_CONFIG.MAX_HEARTS, u.hearts || 0)} ❤️</strong></td>

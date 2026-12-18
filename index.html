@@ -14,10 +14,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./app-icon-512.png" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
-  <script src="config.js?v=10"></script>
-  <script src="script.js?v=10"></script>
+  <script src="config.js?v=11"></script>
+  <script src="script.js?v=11"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
   <style>
     :root {
       --bg: #090D16;
@@ -973,6 +974,105 @@
     let selectedWalletName = "";
     let unverifiedFirebaseUser = null;
 
+    // ========================
+    // Sync bridge with XalatClient & APP_CONFIG
+    // ========================
+    const BALANCE_RECEIVER_PHONE = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.BALANCE_RECEIVER_PHONE) || "";
+
+    function getPushServerBaseUrl() {
+      return (window.XalatClient && window.XalatClient.PUSH_SERVER_URL) ||
+        (typeof APP_CONFIG !== "undefined" && APP_CONFIG.serverUrl) ||
+        "https://push-server-6jbz.onrender.com";
+    }
+
+    function getWebhookSecret() {
+      return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.smsWebhookSecret) ||
+        "XALAT_SMS_WEBHOOK_SECRET";
+    }
+
+    function wakeUpOtpServer() {
+      fetch(`${getPushServerBaseUrl()}/`, { method: "GET" }).catch(() => {});
+    }
+
+    async function requestServerOtp(phone, purpose = "register") {
+      if (window.XalatClient && typeof window.XalatClient.sendOtp === "function") {
+        return await window.XalatClient.sendOtp(phone, purpose);
+      }
+      const res = await fetch(`${getPushServerBaseUrl()}/api/send-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-webhook-secret": getWebhookSecret()
+        },
+        body: JSON.stringify({ phone, purpose, channel: "whatsapp" })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || "ناردنی کۆدی دڵنیایی سەرکەوتوو نەبوو.");
+      }
+      return data;
+    }
+
+    async function verifyServerOtp(phone, code, purpose = "register") {
+      if (window.XalatClient && typeof window.XalatClient.verifyOtp === "function") {
+        return await window.XalatClient.verifyOtp(phone, code);
+      }
+      const res = await fetch(`${getPushServerBaseUrl()}/api/verify-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-webhook-secret": getWebhookSecret()
+        },
+        body: JSON.stringify({ phone, code, purpose })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || "پشکنینی کۆدی دڵنیایی سەرکەوتوو نەبوو.");
+      }
+      return data;
+    }
+
+    async function sendBalancePurchaseToServer(payload) {
+      if (window.XalatClient && typeof window.XalatClient.submitHeartBalanceRequest === "function") {
+        return await window.XalatClient.submitHeartBalanceRequest(payload);
+      }
+      const res = await fetch(`${getPushServerBaseUrl()}/api/heart-balance-request`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-webhook-secret": getWebhookSecret()
+        },
+        body: JSON.stringify(payload || {})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || "ناردنی داواکاری باڵانس بۆ سێرڤەر سەرکەوتوو نەبوو.");
+      }
+      return data;
+    }
+
+    async function registerFcmTokenWithServer(fcmToken, permissionState = "granted") {
+      if (!fcmToken || !currentUserKey) return;
+      try {
+        await fetch(`${getPushServerBaseUrl()}/api/register-fcm-token`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-webhook-secret": getWebhookSecret()
+          },
+          body: JSON.stringify({
+            phone: (currentUser && currentUser.phone) || currentUserKey,
+            userId: (currentUser && currentUser.id) || "",
+            fcmToken: String(fcmToken).trim(),
+            notifPermission: permissionState,
+            devicePlatform: navigator.platform || "mobile"
+          })
+        });
+      } catch (e) {
+        console.warn("register-fcm-token error:", e);
+      }
+    }
+
     function initFirebaseAuthClient() {
       if (
         !window.firebase ||
@@ -986,6 +1086,33 @@
         firebase.initializeApp(APP_CONFIG.FIREBASE_CONFIG);
       }
       return firebase.auth();
+    }
+
+    function initFirebaseMessagingClient() {
+      if (
+        !window.firebase ||
+        typeof firebase.messaging !== "function" ||
+        !firebase.apps.length
+      ) {
+        return null;
+      }
+      try {
+        const messaging = firebase.messaging();
+        messaging.onMessage((payload) => {
+          if (!currentUser || !currentUserKey) return;
+          if (shouldSuppressNotificationsNow(Date.now())) return;
+          const notif = (payload && payload.notification) || {};
+          const dataObj = (payload && payload.data) || {};
+          const title = notif.title || dataObj.title || "خەڵات";
+          const body = notif.body || dataObj.body || dataObj.message || "";
+          if (body) {
+            showInAppNotifBanner(`🔔 <strong>${title}:</strong> ${body}`);
+          }
+        });
+        return messaging;
+      } catch (e) {
+        return null;
+      }
     }
 
     function populateBirthYearSelects() {
@@ -1493,6 +1620,7 @@
       markScreenOpenedNow();
       populateBirthYearSelects();
       initFirebaseAuthClient();
+      initFirebaseMessagingClient();
       await registerServiceWorker();
       refreshPwaInstallHint();
       updateMobilePushUi();
@@ -1598,12 +1726,17 @@
       if (!("serviceWorker" in navigator)) return null;
       try {
         swRegistration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
-        navigator.serviceWorker.addEventListener("message", (event) => {
-          if (event.data && event.data.type === "ADMIN_LIVE_NOTIFICATION") {
+        navigator.serviceWorker.addEventListener("message", async (event) => {
+          if (!event.data) return;
+          if (event.data.type === "ADMIN_LIVE_NOTIFICATION") {
             if (!currentUser || !currentUserKey) return;
             const p = event.data.payload || {};
             if (!shouldSuppressNotificationsNow(Date.now())) {
               showInAppNotifBanner(`🔔 <strong>${p.title || "ئاگاداری"}:</strong> ${p.body || ""}`);
+            }
+          } else if (event.data.type === "FCM_TOKEN_UPDATED" && event.data.token) {
+            if (currentUserKey) {
+              await registerFcmTokenWithServer(event.data.token, ("Notification" in window) ? Notification.permission : "granted");
             }
           }
         });
@@ -1618,6 +1751,8 @@
       try {
         const reg = swRegistration || (await registerServiceWorker());
         let pushSubscriptionEndpoint = "";
+        let fcmToken = "";
+
         if (reg && reg.pushManager && permissionState === "granted") {
           try {
             let sub = await reg.pushManager.getSubscription();
@@ -1631,14 +1766,39 @@
             }
             if (sub) pushSubscriptionEndpoint = JSON.stringify(sub);
           } catch (e) {}
+
+          try {
+            const messaging = initFirebaseMessagingClient();
+            if (messaging && APP_CONFIG.FCM_VAPID_KEY) {
+              fcmToken = await messaging.getToken({
+                vapidKey: APP_CONFIG.FCM_VAPID_KEY,
+                serviceWorkerRegistration: reg
+              });
+            }
+          } catch (fcmErr) {
+            console.warn("FCM getToken warning:", fcmErr.message || fcmErr);
+          }
         }
 
-        await DB.update(`users/${currentUserKey}`, {
+        const updatePayload = {
           notifPermission: permissionState,
           pushSubscription: pushSubscriptionEndpoint,
           lastDevicePing: Date.now(),
           devicePlatform: navigator.platform || "mobile"
-        });
+        };
+        if (fcmToken) {
+          updatePayload.fcmToken = fcmToken;
+          updatePayload.fcmUpdatedAt = Date.now();
+        }
+
+        await DB.update(`users/${currentUserKey}`, updatePayload);
+
+        if (fcmToken) {
+          await registerFcmTokenWithServer(fcmToken, permissionState);
+          if (reg && reg.active && typeof reg.active.postMessage === "function") {
+            reg.active.postMessage({ type: "FCM_TOKEN_SYNC", token: fcmToken });
+          }
+        }
       } catch (e) {}
     }
 
@@ -1901,7 +2061,7 @@
           const freshUser = await DB.get(`users/${currentUserKey}`);
           if (freshUser) {
             currentUser = freshUser;
-            document.getElementById("displayHearts").textContent = Math.min(APP_CONFIG.MAX_HEARTS, freshUser.hearts || 0);
+            document.getElementById("displayHearts").textContent = Math.min((APP_CONFIG.MAX_HEARTS || 10), freshUser.hearts || 0);
           }
           await checkForcedPromoLinks();
           await refreshSurveyTabVisibility();
@@ -2088,7 +2248,7 @@
         };
 
         await DB.set(`users/${reg.phone}`, newUser);
-        await DB.addLog("register", `بەکارهێنەرێکی نوێ تۆمارکرا (${reg.phone})`, newId, reg.name);
+        if (DB.addLog) await DB.addLog("register", `بەکارهێنەرێکی نوێ تۆمارکرا (${reg.phone})`, newId, reg.name);
 
         pendingRegistrationData = null;
         currentUserKey = reg.phone;
@@ -2832,7 +2992,7 @@
         const sec = Math.max(0, st.remainingSec || 0);
         circleEl.textContent = sec;
 
-        if (sec <= APP_CONFIG.ENTRY_LOCK_SEC && sec > 0) {
+        if (sec <= (APP_CONFIG.ENTRY_LOCK_SEC || 15) && sec > 0) {
           inPreQuizLock = true;
           circleEl.classList.add("locked-circle");
           warnEl.classList.remove("hidden");
@@ -3107,15 +3267,15 @@
       await DB.update("levels/level3", { sessionRewards: updatedSessionRewards });
       levelsCache.level3.sessionRewards = updatedSessionRewards;
 
-      if ((currentUser.hearts || 0) >= APP_CONFIG.MAX_HEARTS) {
-        currentUser.hearts = APP_CONFIG.MAX_HEARTS;
-        await DB.update(`users/${currentUserKey}`, { hearts: APP_CONFIG.MAX_HEARTS });
-        document.getElementById("displayHearts").textContent = APP_CONFIG.MAX_HEARTS;
+      if ((currentUser.hearts || 0) >= (APP_CONFIG.MAX_HEARTS || 10)) {
+        currentUser.hearts = (APP_CONFIG.MAX_HEARTS || 10);
+        await DB.update(`users/${currentUserKey}`, { hearts: (APP_CONFIG.MAX_HEARTS || 10) });
+        document.getElementById("displayHearts").textContent = (APP_CONFIG.MAX_HEARTS || 10);
         await recordParticipation("گەیشتووەتە سنووری ١٠ دڵ", correctAnswersCount, LEVEL3_TARGET_CORRECT);
         showLevel3EndedResult(false, "بەداخەوە، هیچ کەسێک ناتوانێت لە ١٠ دڵ ❤️ زیاتری هەبێت و هەژمارەکەت لە سنووری ١٠ دڵدایە.");
         return;
       }
-      currentUser.hearts = Math.min(APP_CONFIG.MAX_HEARTS, (currentUser.hearts || 0) + 1);
+      currentUser.hearts = Math.min((APP_CONFIG.MAX_HEARTS || 10), (currentUser.hearts || 0) + 1);
       await DB.update(`users/${currentUserKey}`, { hearts: currentUser.hearts });
       document.getElementById("displayHearts").textContent = currentUser.hearts;
 
@@ -3194,7 +3354,7 @@
       }
       if ((currentUser.hearts || 0) <= 0) return;
 
-      currentUser.hearts = Math.max(0, Math.min(APP_CONFIG.MAX_HEARTS, (currentUser.hearts || 0) - 1));
+      currentUser.hearts = Math.max(0, Math.min((APP_CONFIG.MAX_HEARTS || 10), (currentUser.hearts || 0) - 1));
       heartsUsedInQuiz += 1;
       await DB.update(`users/${currentUserKey}`, { hearts: currentUser.hearts });
       await DB.addLog("heart_use", `١ دڵی سووری بەکارهێنا لە پرسیاری ${qNum} (${activeLevel.title})`, currentUser.id, currentUser.name);
