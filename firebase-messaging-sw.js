@@ -1,4 +1,27 @@
 /* Service Worker for background mobile push notifications, FCM & PWA - خەڵات */
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDGCRGaFfeB31tBcoVgGdsU6vJqQnAGIxI",
+  authDomain: "prsyar-w-xalat.firebaseapp.com",
+  databaseURL: "https://prsyar-w-xalat-default-rtdb.firebaseio.com",
+  projectId: "prsyar-w-xalat",
+  storageBucket: "prsyar-w-xalat.firebasestorage.app",
+  messagingSenderId: "91715305022",
+  appId: "1:91715305022:web:a3f9839acc119cb38b1b6f",
+  measurementId: "G-F41VETD3CX"
+};
+
+if (typeof firebase !== "undefined" && (!firebase.apps || firebase.apps.length === 0)) {
+  firebase.initializeApp(firebaseConfig);
+  const messaging = firebase.messaging();
+  messaging.onBackgroundMessage((payload) => {
+    const parsedPayload = parsePushPayload(JSON.stringify(payload));
+    return displayAndBroadcastNotification(parsedPayload);
+  });
+}
+
 const SW_VERSION = "v5";
 const SW_CACHE_NAME = `xalat-pwa-${SW_VERSION}`;
 const PRECACHE_URLS = [
